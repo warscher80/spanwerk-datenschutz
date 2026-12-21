@@ -1,4 +1,4 @@
-/*  Sommerfest-Kassa – automatische Tests (Unit + End-to-End)
+/*  Kassa – automatische Tests (Unit + End-to-End)
  *  Läuft mit dem echten kassa.html im Chromium (Playwright).
  *
  *  Start:   node tests/kassa.test.mjs
@@ -708,6 +708,180 @@ const resetState = page => page.evaluate(() => {
     });
     eq(r.injected, false, 'kein echtes <img> durch Artikelname injiziert (XSS verhindert)');
     ok(r.textShown, 'Sonderzeichen werden als Text angezeigt');
+    await ctx.close();
+  }
+
+  // ================= 24. Veranstaltungsname (Standard, custom, QR, Dateiname)
+  {
+    group('Veranstaltungsname – Standard, Custom, QR, Dateiname');
+    const { ctx, page, dlg } = await freshPage(browser, 'fsgl');
+    dlg.confirm = true; dlg.prompt = '1234';
+    const def = await page.evaluate(() => ({
+      name: window.KASSA.eventName(),
+      header: document.getElementById('eventName').textContent,
+      slug: window.KASSA.eventSlug(window.KASSA.eventName()),
+      file: window.KASSA.reportDownloadName({}),
+      payloadEv: window.KASSA.statsPayload().ev,
+      fallback: window.KASSA.payloadEventName({ v:2 }),
+      fallbackFile: window.KASSA.reportDownloadName({ v:2, club:'FSGL' }),
+      testinfo: document.querySelector('.testinfo').textContent
+    }));
+    eq(def.name, 'Dreikönigsmarkt Lienz', 'Standard-Veranstaltungsname');
+    eq(def.header, 'Dreikönigsmarkt Lienz', 'Kopfzeile zeigt Standard-Veranstaltung');
+    eq(def.slug, 'dreikoenigsmarkt-lienz', 'Slug aus Standardname');
+    eq(def.file, 'dreikoenigsmarkt-lienz-statistik.png', 'Standard-Dateiname');
+    eq(def.payloadEv, 'Dreikönigsmarkt Lienz', 'QR-Payload enthält Standard-Veranstaltung');
+    eq(def.fallback, 'Dreikönigsmarkt Lienz', 'ältere QR-Codes ohne ev -> Fallback');
+    eq(def.fallbackFile, 'dreikoenigsmarkt-lienz-statistik.png', 'älterer QR -> Fallback-Dateiname');
+    ok(/10\.01\.2027/.test(def.testinfo), 'Testphase-Hinweis aktualisiert');
+
+    const custom = await page.evaluate(() => {
+      document.getElementById('btnTag').click();
+      document.getElementById('btnEdit').click();
+      document.getElementById('edEventName').value = 'Adventmarkt Lienz';
+      document.getElementById('edSave').click();
+      return {
+        name: window.KASSA.eventName(),
+        header: document.getElementById('eventName').textContent,
+        stored: JSON.parse(localStorage.getItem('kassa_ename_fsgl')),
+        payloadEv: window.KASSA.statsPayload().ev,
+        file: window.KASSA.reportDownloadName(window.KASSA.statsPayload()),
+        slug: window.KASSA.eventSlug('Adventmarkt Lienz')
+      };
+    });
+    eq(custom.name, 'Adventmarkt Lienz', 'eigener Veranstaltungsname gespeichert');
+    eq(custom.header, 'Adventmarkt Lienz', 'Kopfzeile zeigt eigenen Namen');
+    eq(custom.stored, 'Adventmarkt Lienz', 'localStorage kassa_ename_fsgl');
+    eq(custom.payloadEv, 'Adventmarkt Lienz', 'QR-Payload nutzt eigenen Namen');
+    eq(custom.file, 'adventmarkt-lienz-statistik.png', 'Dateiname aus eigenem Namen');
+    eq(custom.slug, 'adventmarkt-lienz', 'Slug aus eigenem Namen');
+    await ctx.close();
+  }
+
+  // ================= 25. Eigenes Logo speichern / zurücksetzen =============
+  {
+    group('Logo – Standard, Custom, Reset, Vereinstrennung');
+    const { ctx, page } = await freshPage(browser, 'fsgl');
+    const tiny = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const a = await page.evaluate((logo) => {
+      const K = window.KASSA;
+      const def = K.eventLogoSrc();
+      K.saveEventLogo(logo);
+      return {
+        def,
+        custom: K.eventLogoSrc(),
+        stored: JSON.parse(localStorage.getItem('kassa_logo_fsgl')),
+        header: document.querySelector('header .logo').getAttribute('src'),
+        radius: getComputedStyle(document.querySelector('header .logo')).borderRadius,
+        shadow: getComputedStyle(document.querySelector('header .logo')).boxShadow
+      };
+    }, tiny);
+    eq(a.def, 'dreikoenigsmarkt-logo.png', 'Standardlogo ist das Dreikönigsmarkt-Emblem');
+    eq(a.custom, tiny, 'eigenes Logo wird verwendet');
+    eq(a.stored, tiny, 'eigenes Logo liegt in localStorage');
+    eq(a.header, tiny, 'Kopfzeile zeigt eigenes Logo');
+    ok(a.radius === '50%' || parseFloat(a.radius) >= 50, 'Logo wird kreisrund dargestellt');
+    ok(a.shadow && a.shadow !== 'none', 'Logo hat einen dezenten hellen Ring');
+
+    const rst = await page.evaluate(() => {
+      window.KASSA.resetEventLogo();
+      return {
+        src: window.KASSA.eventLogoSrc(),
+        stored: localStorage.getItem('kassa_logo_fsgl'),
+        header: document.querySelector('header .logo').getAttribute('src')
+      };
+    });
+    eq(rst.src, 'dreikoenigsmarkt-logo.png', 'Reset stellt Standardlogo wieder her');
+    eq(rst.stored, null, 'Reset löscht gespeichertes Logo');
+    eq(rst.header, 'dreikoenigsmarkt-logo.png', 'Kopfzeile nach Reset wieder Standardlogo');
+
+    await page.evaluate((logo) => window.KASSA.saveEventLogo(logo), tiny);
+    await page.evaluate(() => localStorage.setItem('kassa_club', 'scl'));
+    await page.reload(); await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
+    const scl = await page.evaluate(() => ({ src: window.KASSA.eventLogoSrc(), stored: localStorage.getItem('kassa_logo_scl') }));
+    eq(scl.src, 'dreikoenigsmarkt-logo.png', 'SCL hat eigenes (Standard-)Logo, FSGL-Logo gilt nicht');
+    eq(scl.stored, null, 'SCL ohne eigenes Logo in localStorage');
+    await ctx.close();
+  }
+
+  // ================= 26. Deutscher Speisekarten-OCR-Parser =================
+  {
+    group('OCR-Parser – Preise, Größen, Rubriken, Pfand');
+    const { ctx, page } = await freshPage(browser, 'fsgl');
+    const parsed = await page.evaluate(() => {
+      const P = window.KASSA.parseMenuOcr;
+      const one = t => P(t);
+      return {
+        euroKomma: one('Glühwein 4,50 €'),
+        euroPrefix: one('Chilli € 8,50'),
+        euroDot: one('Cola 4.50'),
+        dash: one('Breze 4,-'),
+        dash2: one('Krapfen 4,--'),
+        eurWort: one('Punsch 4,50 EUR'),
+        leaders: one('Glühwein ........ 4,50'),
+        size30: one('Bier 0,3 l 3,50 €'),
+        size50: one('Radler 0,5 l ........ 4,50'),
+        size25: one('Wein 0,25l 3,00'),
+        shot: one('Schnaps 2 cl 2,50 €'),
+        shot4: one('Obstler 4cl 3,-'),
+        sections: one('Speisen\nBauernwurst 7,00\nGetränke\nMineral 0,3 l 3,00 €'),
+        headers: one('Küche\nGulasch 8,50\nHeißgetränke\nJagatee 4,00\nAlkoholfrei\nSaft 2,50\nBier\nRadler 4,-'),
+        foodKw: one('Käsekrainer 5,50\nPommes 3,00\nTirtln 4,50'),
+        drinkKw: one('Kaffee 2,50\nKakao 2,80\nProsecco 4,00'),
+        noise: one('Seite 1\nAlle Preise inkl. MwSt.\n----\n'),
+        multiline: one('Glühwein\n4,50 €'),
+        mixed: one('SPEISEN\nChili sin carne ........ € 8,50\nGETRÄNKE\nGlühwein 0,2 l ........ 4,50\nSchnaps 2cl ........ 2,50')
+      };
+    });
+    const find = (arr, name) => (arr||[]).find(x => x.name.toLowerCase().indexOf(name.toLowerCase())>=0);
+
+    ok(parsed.euroKomma.length===1 && parsed.euroKomma[0].c===450, 'Preis 4,50 € -> 450 Cent');
+    eq(parsed.euroKomma[0].cat, 'getraenke', 'Glühwein -> Getränk');
+    eq(parsed.euroKomma[0].pfand, true, 'Glühwein hat Pfand');
+
+    ok(parsed.euroPrefix.length===1 && parsed.euroPrefix[0].c===850, 'Preis € 8,50 -> 850 Cent');
+    eq(parsed.euroPrefix[0].cat, 'speisen', 'Chilli -> Speise');
+    eq(parsed.euroPrefix[0].pfand, false, 'Speise ohne Pfand');
+
+    ok(parsed.euroDot.length===1 && parsed.euroDot[0].c===450, 'Preis 4.50 -> 450 Cent');
+    ok(parsed.dash.length===1 && parsed.dash[0].c===400, 'Preis 4,- -> 400 Cent');
+    ok(parsed.dash2.length===1 && parsed.dash2[0].c===400, 'Preis 4,-- -> 400 Cent');
+    ok(parsed.eurWort.length===1 && parsed.eurWort[0].c===450, 'Preis 4,50 EUR -> 450 Cent');
+    ok(parsed.leaders.length===1 && /glühwein/i.test(parsed.leaders[0].name) && parsed.leaders[0].c===450, 'Punktlinien vor dem Preis');
+
+    ok(parsed.size30.length===1 && parsed.size30[0].c===350, '0,3 l wird nicht als Preis gelesen');
+    ok(/0,3/.test(parsed.size30[0].name), 'Größe 0,3 l bleibt im Namen');
+    ok(parsed.size50.length===1 && parsed.size50[0].c===450, '0,5 l wird nicht als Preis gelesen');
+    ok(parsed.size25.length===1 && parsed.size25[0].c===300, '0,25l wird nicht als Preis gelesen');
+
+    ok(parsed.shot.length===1 && parsed.shot[0].c===250 && parsed.shot[0].pfand===false, '2 cl Schnaps ohne Pfand');
+    ok(parsed.shot4.length===1 && parsed.shot4[0].c===300 && parsed.shot4[0].cat==='getraenke' && parsed.shot4[0].pfand===false, '4cl Shot ohne Pfand');
+
+    eq(parsed.sections.length, 2, 'Rubriken Speisen/Getränke liefern 2 Artikel');
+    eq(find(parsed.sections, 'wurst').cat, 'speisen', 'nach Speisen-Header -> Speise');
+    eq(find(parsed.sections, 'mineral').cat, 'getraenke', 'nach Getränke-Header -> Getränk');
+    eq(find(parsed.sections, 'mineral').pfand, true, 'Mineral mit Pfand');
+
+    ok(find(parsed.headers, 'gulasch') && find(parsed.headers, 'gulasch').cat==='speisen', 'Küche-Header -> Speise');
+    ok(find(parsed.headers, 'jagatee') && find(parsed.headers, 'jagatee').cat==='getraenke', 'Heißgetränke-Header');
+    ok(find(parsed.headers, 'saft') && find(parsed.headers, 'saft').cat==='getraenke', 'Alkoholfrei-Header');
+    ok(find(parsed.headers, 'radler') && find(parsed.headers, 'radler').c===400, 'Bier-Header + 4,-');
+
+    ok(find(parsed.foodKw, 'krainer') && find(parsed.foodKw, 'krainer').cat==='speisen', 'Wurst-Keyword -> Speise');
+    ok(find(parsed.foodKw, 'pommes') && find(parsed.foodKw, 'pommes').pfand===false, 'Pommes ohne Pfand');
+    ok(find(parsed.foodKw, 'tirtl') && find(parsed.foodKw, 'tirtl').cat==='speisen', 'Tirtln -> Speise');
+
+    ok(find(parsed.drinkKw, 'kaffee') && find(parsed.drinkKw, 'kaffee').cat==='getraenke', 'Kaffee -> Getränk');
+    ok(find(parsed.drinkKw, 'kakao') && find(parsed.drinkKw, 'kakao').pfand===true, 'Kakao mit Pfand');
+    ok(find(parsed.drinkKw, 'prosecco') && find(parsed.drinkKw, 'prosecco').cat==='getraenke', 'Prosecco -> Getränk');
+
+    eq(parsed.noise.length, 0, 'Rauschzeilen ohne Preis werden ignoriert');
+    ok(parsed.multiline.length===1 && parsed.multiline[0].c===450, 'Name und Preis auf zwei Zeilen');
+
+    eq(parsed.mixed.length, 3, 'gemischte Karte: 3 Artikel');
+    eq(find(parsed.mixed, 'chili').c, 850, 'Chili € 8,50');
+    eq(find(parsed.mixed, 'glühwein').cat, 'getraenke', 'Glühwein in Getränke-Rubrik');
+    eq(find(parsed.mixed, 'schnaps').pfand, false, 'Schnaps in gemischter Karte ohne Pfand');
     await ctx.close();
   }
 

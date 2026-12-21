@@ -1,10 +1,10 @@
-/* Sommerfest Kassa – Service Worker
+/* Dreikönigsmarkt Kassa – Service Worker
    Ziel: läuft auch ohne Internet sauber weiter.
    - kassa.html: network-first (frische Version wenn online, Cache wenn offline)
    - Logo/Manifest: cache-first
    Greift NUR auf die Kassa-Dateien zu, lässt alles andere unangetastet. */
-const CACHE = 'kassa-v7';
-const ASSETS = ['./kassa.html', './sommerfest-logo.png', './manifest.json', './qrcode.js',
+const CACHE = 'kassa-v9';
+const ASSETS = ['./kassa.html', './dreikoenigsmarkt-logo.png', './manifest.json', './qrcode.js',
                 './fsgl-logo.svg', './scl-logo.png', './scl-emblem.png',
                 './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
   try { url = new URL(req.url); } catch (_) { return; }
 
   const isHtml   = url.pathname.endsWith('/kassa.html');
-  const isAsset  = /\/(sommerfest-logo\.png|manifest\.json|qrcode\.js|fsgl-logo\.svg|scl-logo\.png|scl-emblem\.png|icon-192\.png|icon-512\.png|icon-maskable-512\.png|apple-touch-icon\.png)$/.test(url.pathname);
+  const isAsset  = /\/(dreikoenigsmarkt-logo\.png|manifest\.json|qrcode\.js|fsgl-logo\.svg|scl-logo\.png|scl-emblem\.png|icon-192\.png|icon-512\.png|icon-maskable-512\.png|apple-touch-icon\.png)$/.test(url.pathname);
   const isAppNav = req.mode === 'navigate' && isHtml;
 
   if (isHtml || isAppNav) {
@@ -50,4 +50,5 @@ self.addEventListener('fetch', e => {
     );
   }
   // alle anderen Anfragen: normal (kein Eingriff)
+  // Tesseract.js (CDN) wird bewusst NICHT gecacht – OCR nur bei Bedarf und mit Netz.
 });

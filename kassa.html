@@ -34,13 +34,15 @@
     display:flex; align-items:center; gap:8px}
   header .side{flex:1 1 0; min-width:0; display:flex; align-items:center}
   header .side.right{justify-content:flex-end}
-  header .logo{width:118px; height:118px; border-radius:14px; flex:0 0 auto;
-    object-fit:contain; background:transparent}
+  header .logo{width:118px; height:118px; border-radius:50%; flex:0 0 auto;
+    object-fit:contain; background:transparent; padding:0;
+    box-shadow:0 0 0 3px rgba(255,255,255,.9), 0 2px 8px rgba(0,0,0,.22)}
   header .clubname{font-size:.6em; font-weight:800; opacity:.95; vertical-align:middle;
     background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.5);
     border-radius:8px; padding:1px 8px; margin-left:4px; white-space:nowrap}
   header .htext{flex:0 1 auto; text-align:center; line-height:1.1}
   header h1{margin:0; font-size:26px; line-height:1.05}
+  header .eventname{display:block; font-size:14px; font-weight:800; margin-top:3px; letter-spacing:.2px}
   header .by{display:block; font-size:13px; opacity:.95; font-weight:600; margin-top:2px}
   header .by #egg{user-select:none; -webkit-user-select:none; cursor:default}
   header .hint{margin:6px 0 0; text-align:center; font-size:12px; opacity:.92; color:#fff}
@@ -68,6 +70,7 @@
     .foot .inner{max-width:980px}
     .total .t2{font-size:34px}
     header h1{font-size:34px}
+    header .eventname{font-size:16px}
     header .by{font-size:15px}
     header .logo{width:150px; height:150px}
   }
@@ -76,11 +79,12 @@
     header{position:relative}
     header .hwrap{flex-direction:column; align-items:center; gap:4px}
     header .side.left{position:absolute; left:12px; top:8px}
-    header .htext{order:1}
+    header .htext{order:1; padding-left:100px; padding-right:8px; width:100%}
     header .side.right{order:2; margin-top:4px}
-    header h1{font-size:21px}
+    header h1{font-size:18px}
+    header .eventname{font-size:13px}
     header .by{font-size:12px}
-    header .logo{width:92px; height:92px}
+    header .logo{width:84px; height:84px}
   }
   /* Tablets (genug Höhe): großes Logo links, vertikal über die volle Kopfhöhe zentriert */
   @media(min-width:560px) and (min-height:620px){
@@ -89,6 +93,7 @@
     header .hwrap{display:block; width:100%}
     header .htext{display:block; text-align:center}
     header h1{font-size:33px}
+    header .eventname{font-size:16px}
     header .by{font-size:15px}
     header .side.left{position:absolute; left:28px; top:50%; transform:translateY(-50%); flex:none; display:block}
     header .side.right{position:absolute; right:16px; top:50%; transform:translateY(-50%); flex:none}
@@ -240,6 +245,7 @@
   body.dark .item.has{background:#173021}
   body.dark .btn-close{background:#2c343d; color:var(--ink)}
   body.dark .btn-reset{background:var(--card)}
+  body.dark header .logo{box-shadow:0 0 0 3px rgba(255,255,255,.92), 0 2px 10px rgba(0,0,0,.35)}
 
   /* Feier-Animation (Bier-Meilenstein) */
   .party{position:fixed; inset:0; z-index:40; display:none; pointer-events:none;
@@ -281,6 +287,27 @@
     color:var(--ink); border-radius:10px; padding:10px; font-size:14px; font-weight:700; cursor:pointer}
   .ed-add:active{background:var(--bg)}
   #admin .sheet{max-width:560px}
+  #admin .wg input{width:auto; flex:1; min-width:0; text-align:left}
+  .ed-logo{display:flex; gap:10px; align-items:center; margin:4px 0 12px; flex-wrap:wrap}
+  .ed-logo img{width:72px; height:72px; object-fit:contain; background:transparent;
+    border:none; border-radius:50%; padding:0;
+    box-shadow:0 0 0 2px rgba(255,255,255,.95), 0 0 0 3px rgba(26,35,48,.12), 0 1px 4px rgba(0,0,0,.12)}
+  body.dark .ed-logo img{box-shadow:0 0 0 2px rgba(255,255,255,.88), 0 1px 4px rgba(0,0,0,.35)}
+  .ed-logo .ed-logo-btns{display:flex; flex-direction:column; gap:6px; flex:1; min-width:160px}
+  .ed-logo button,.ed-scan{border:none; border-radius:10px; padding:10px 12px;
+    font-size:14px; font-weight:700; cursor:pointer}
+  .ed-logo .ed-logo-pick{background:#0f7d8c; color:#fff}
+  .ed-logo .ed-logo-reset{background:#e7eaee; color:var(--ink)}
+  body.dark .ed-logo .ed-logo-reset{background:#2c343d; color:var(--ink)}
+  .ed-scan{width:100%; margin:4px 0 8px; background:#b45309; color:#fff}
+  .ed-scan:active{filter:brightness(.95)}
+  .scanstat{font-size:13px; color:var(--muted); min-height:1.2em; margin:0 0 8px}
+  .scanchoice{display:none; gap:8px; margin:0 0 12px}
+  .scanchoice.show{display:flex}
+  .scanchoice button{flex:1; border:none; border-radius:10px; padding:11px; font-size:14px;
+    font-weight:700; cursor:pointer}
+  #scanReplace{background:var(--green); color:#fff}
+  #scanAppend{background:#0f7d8c; color:#fff}
 
   /* Statistik-Bericht (empfangen, zum Speichern) */
   .report{position:fixed; inset:0; z-index:30; background:#2a2f36; display:none;
@@ -318,10 +345,11 @@
 <header>
   <div class="hwrap">
     <div class="side left">
-      <img class="logo" src="sommerfest-logo.png" alt="Sommerfest Lienz 2026">
+      <img class="logo" src="dreikoenigsmarkt-logo.png" alt="Dreikönigsmarkt Lienz">
     </div>
     <div class="htext">
       <h1>Kassiersystem <span class="clubname" id="clubName"></span></h1>
+      <span class="eventname" id="eventName">Dreikönigsmarkt Lienz</span>
       <span class="by">à la <span id="egg">Nico</span> Warscher</span>
     </div>
     <div class="side right">
@@ -331,7 +359,7 @@
   </div>
   <p class="hint">Tippen → Betrag ablesen → kassieren · lange drücken = ×5 · Pfand 2&nbsp;€ pro Becher automatisch.</p>
   <div class="dcount" id="dcount"></div>
-  <div class="testinfo">Testphase endet am 10.08.2026</div>
+  <div class="testinfo">Testphase endet am 10.01.2027</div>
 </header>
 
 <div class="wrap">
@@ -442,10 +470,29 @@
 <div class="modal" id="admin">
   <div class="sheet">
     <h2>⚙️ Karte &amp; Namen bearbeiten</h2>
-    <div class="sub">Preise, Artikel und Vereinsname ändern. Gilt nur für diesen Verein auf diesem Gerät. Bereits kassierte Summen bleiben unverändert.</div>
+    <div class="sub">Preise, Artikel, Vereinsname, Veranstaltung und Logo ändern. Gilt nur für diesen Verein auf diesem Gerät. Bereits kassierte Summen bleiben unverändert.</div>
     <div class="wg">
       <label>Vereinsname (Anzeige)</label>
       <input id="edClubName" type="text" maxlength="24" placeholder="z. B. FSGL">
+    </div>
+    <div class="wg">
+      <label>Veranstaltung (Anzeige)</label>
+      <input id="edEventName" type="text" maxlength="40" placeholder="z. B. Dreikönigsmarkt Lienz">
+    </div>
+    <div class="ed-logo">
+      <img id="edLogoPreview" alt="Veranstaltungslogo">
+      <div class="ed-logo-btns">
+        <input id="edLogoFile" type="file" accept="image/*" hidden>
+        <button type="button" class="ed-logo-pick" id="edLogoPick">🖼 Logo hochladen / fotografieren</button>
+        <button type="button" class="ed-logo-reset" id="edLogoReset">Standard-Logo wiederherstellen</button>
+      </div>
+    </div>
+    <button type="button" class="ed-scan" id="edScanBtn">📷 Karte abfotografieren (Speisen &amp; Getränke)</button>
+    <input id="edMenuPhoto" type="file" accept="image/*" hidden>
+    <div class="scanstat" id="scanStatus"></div>
+    <div class="scanchoice" id="scanChoice">
+      <button type="button" id="scanReplace">Ersetzen</button>
+      <button type="button" id="scanAppend">Hinzufügen</button>
     </div>
     <div class="itemstat">
       <h3>Speisen</h3>
@@ -502,6 +549,131 @@ function eur(c){                      // Cent -> "1234,50 €"
 function b64urlEncode(s){ return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function b64urlDecode(s){ s=String(s).replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return decodeURIComponent(escape(atob(s))); }
 
+const DEFAULT_EVENT = 'Dreikönigsmarkt Lienz';
+const DEFAULT_EVENT_LOGO = 'dreikoenigsmarkt-logo.png';
+function eventSlug(name){
+  let s = String(name==null?'':name).replace(/\s+/g,' ').trim() || DEFAULT_EVENT;
+  s = s.replace(/Ä/g,'Ae').replace(/Ö/g,'Oe').replace(/Ü/g,'Ue')
+       .replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');
+  try{ s = s.normalize('NFD').replace(/[\u0300-\u036f]/g,''); }catch(e){}
+  s = s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  return s || 'dreikoenigsmarkt-lienz';
+}
+function payloadEventName(p){
+  const n = (p && typeof p.ev==='string') ? p.ev.replace(/\s+/g,' ').trim() : '';
+  return n || DEFAULT_EVENT;
+}
+function reportDownloadName(p){ return eventSlug(payloadEventName(p)) + '-statistik.png'; }
+
+// ---- Deutscher Speisekarten-Parser (OCR-Text -> Artikel) -------------------
+function parseMenuOcr(text){
+  const DRINK_KW = ['glühwein','gluehwein','gluhwein','punsch','tee','bier','radler','spritzer','wein','prosecco','cola','wasser','saft','schnaps','kaffee','kakao','jagatee','jägertee','jagertee','espresso','mineral','soda','fanta','sprite','hugo','aperol','gin','vodka','wodka','sekt','most','eistee','red bull','redbull','holler','holunder','limo','spezi','grog','kakao','heisse schoko','heiße schoko','latte','cappuccino','alkoholfrei'];
+  const FOOD_KW = ['wurst','suppe','krapfen','brot','breze','brezel','chili','chilli','pommes','burger','knödel','knoedel','gulasch','toast','tirtln','tirtlan','kuchen','pizza','schnitzel','bosna','käse','kaese','speck','grill','steak','nugget','curry','reis','nudeln','kaiserschmarrn','strudel','kiachl','schlipf','leberkäse','leberkaese','hot dog','hotdog','bosna','toast','waffel','palatschinken'];
+  const SHOT_KW = ['schnaps','shot','obstler','kurzer','williams','marillenschnaps','haselnuss','vogelbeer','zirben'];
+  const SPEISEN_HEAD = /^(speisen|essen|küche|kueche|schmankerln|warme speisen|kalte speisen|warme küche|kalte küche|snacks|imbiss|kleine küche)\b/i;
+  const GETRAENKE_HEAD = /^(getränke|getraenke|heißgetränke|heissgetraenke|heisse getränke|heiße getränke|alkoholfrei|alkoholfreie getränke|bier|biere|wein|weine|bar|drinks|spirituosen)\b/i;
+  const NOISE = /^(seite|page)\s*\d+|inkl\.?\s*(mwst|ust|mehrwertsteuer)|alle preise|preise in euro|zuzüglich|allergene|www\.|http/i;
+
+  const SIZE_RE = /\b\d+(?:[.,]\d+)?\s*(?:l|cl|ml)\b|\b\d+[.,]\d+(?:l|cl)\b|\b\d+(?:cl|ml)\b/gi;
+
+  function fold(s){ return String(s||'').toLowerCase(); }
+  function hasKw(name, list){
+    const n = fold(name);
+    return list.some(k => n.indexOf(k) >= 0);
+  }
+  function headerCat(line){
+    const t = String(line||'').replace(/[:.\-–—]/g,' ').replace(/\s+/g,' ').trim();
+    if(!t || t.length>36) return null;
+    if(SPEISEN_HEAD.test(t) && !/\d/.test(t)) return 'speisen';
+    if(GETRAENKE_HEAD.test(t) && !/\d/.test(t)) return 'getraenke';
+    return null;
+  }
+  function maskSizes(s){
+    return String(s).replace(SIZE_RE, m => ' '.repeat(m.length));
+  }
+  function extractPrice(line){
+    const masked = maskSizes(line).replace(/[·•]/g,' ').replace(/\.{2,}/g, m=>' '.repeat(m.length)).replace(/_{2,}/g, m=>' '.repeat(m.length));
+    const re = /(€\s*)?(\d{1,3})(?:\s*[.,]\s*(\d{1,2})|(\s*[.,]\s*-{1,2})|(\s*-{1,2}))?\s*(€|eur(?:o)?)?/gi;
+    let last = null, m;
+    while((m = re.exec(masked))){
+      const hasEuro = !!(m[1] || m[6]);
+      const hasDec = m[3] != null;
+      const hasDash = !!(m[4] || m[5]);
+      const euros = parseInt(m[2], 10);
+      if(!isFinite(euros)) continue;
+      if(!hasEuro && !hasDec && !hasDash && euros > 30) continue;
+      last = { index:m.index, raw:m[0], euros, cents: hasDec ? parseInt((m[3]+'0').slice(0,2),10) : 0, hasEuro, hasDec, hasDash };
+    }
+    if(!last) return null;
+    const after = masked.slice(last.index + last.raw.length).trim();
+    if(after.length > 3) return null;
+    const beforeMasked = masked.slice(0, last.index).trim();
+    if(!last.hasEuro && !last.hasDec && !last.hasDash && !beforeMasked) return null;
+    const beforeOrig = String(line).slice(0, last.index);
+    return { c: last.euros*100 + last.cents, before: beforeOrig, masked };
+  }
+  function cleanName(s){
+    return String(s||'')
+      .replace(/[·•]/g,' ')
+      .replace(/\.{2,}/g,' ')
+      .replace(/_{2,}/g,' ')
+      .replace(/€/g,' ')
+      .replace(/\b(eur|euro)\b/ig,' ')
+      .replace(/\s+/g,' ')
+      .replace(/^[\s\-–—:]+|[\s\-–—:]+$/g,'')
+      .trim()
+      .slice(0,40);
+  }
+  function classify(name, section){
+    const drink = hasKw(name, DRINK_KW);
+    const food = hasKw(name, FOOD_KW);
+    const shot = /\b\d+\s*cl\b|\b\d+cl\b/i.test(name) || hasKw(name, SHOT_KW) || /aufpreis/i.test(name);
+    let cat = section || 'speisen';
+    if(shot) cat = 'getraenke';
+    else if(drink && !food) cat = 'getraenke';
+    else if(food && !drink) cat = 'speisen';
+    else if(section) cat = section;
+    else if(drink) cat = 'getraenke';
+    const pfand = cat==='getraenke' && !shot;
+    return { cat, pfand };
+  }
+
+  const rawLines = String(text||'').replace(/\r/g,'').split('\n').map(l => l.replace(/\u00a0/g,' ').trim()).filter(Boolean);
+  const lines = [];
+  for(let i=0;i<rawLines.length;i++){
+    const cur = rawLines[i];
+    const nxt = rawLines[i+1];
+    const curPrice = extractPrice(cur);
+    const nxtPrice = nxt ? extractPrice(nxt) : null;
+    const nxtOnlyPrice = nxtPrice && !cleanName(nxtPrice.before);
+    if(!curPrice && nxtOnlyPrice && !headerCat(cur) && !NOISE.test(cur)){
+      lines.push(cur + ' ' + nxt);
+      i++;
+    } else lines.push(cur);
+  }
+
+  const out = [];
+  let section = null;
+  for(const line of lines){
+    if(NOISE.test(line)) continue;
+    const head = headerCat(line);
+    if(head){ section = head; continue; }
+    const price = extractPrice(line);
+    if(!price) continue;
+    let name = cleanName(price.before);
+    if(!name){
+      const stripped = cleanName(maskSizes(line).replace(/(€\s*)?\d{1,3}(?:\s*[.,]\s*(?:\d{1,2}|-{1,2}))?\s*(€|eur(?:o)?)?/ig,' '));
+      name = stripped;
+    }
+    if(!name || name.length < 2) continue;
+    if(/^\d+([.,]\d+)?$/.test(name)) continue;
+    const cls = classify(name, section);
+    if(price.c < 0 || price.c > 20000) continue;
+    out.push({ name, c: price.c, cat: cls.cat, pfand: cls.pfand });
+  }
+  return out;
+}
+
 // ---- Empfangene Statistik (QR gescannt) als speicherbares Bild ------------
 function renderReportCanvas(p){
   const items = Array.isArray(p.it) ? p.it : [];
@@ -513,7 +685,7 @@ function renderReportCanvas(p){
   x.fillStyle = '#ffffff'; x.fillRect(0,0,W,H);
   x.fillStyle = '#e8920c'; x.fillRect(0,0,W,110);
   x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
-  x.font = '800 30px Arial,sans-serif'; x.fillText('Sommerfest Lienz 2026'+(p.club?' · '+p.club:''), M, 46);
+  x.font = '800 30px Arial,sans-serif'; x.fillText(payloadEventName(p)+(p.club?' · '+p.club:''), M, 46);
   x.font = '700 19px Arial,sans-serif'; x.fillText('Kassa-Statistik · erstellt '+(p.t||''), M, 78);
   x.font = '600 15px Arial,sans-serif'; x.fillText('Kassiersystem à la Nico Warscher', M, 99);
   const ck = n => eur(n);
@@ -540,7 +712,9 @@ function renderReportCanvas(p){
   return c;
 }
 let reportDataUrl = '';
+let lastReportPayload = null;
 function showReport(p){
+  lastReportPayload = p || {};
   let canvas; try{ canvas = renderReportCanvas(p); reportDataUrl = canvas.toDataURL('image/png'); }
   catch(e){ alert('Bericht konnte nicht erstellt werden.'); return; }
   document.getElementById('reportImg').src = reportDataUrl;
@@ -549,7 +723,7 @@ function showReport(p){
 document.getElementById('reportClose').onclick = ()=>document.getElementById('report').classList.remove('open');
 document.getElementById('reportSave').onclick = ()=>{
   if(!reportDataUrl) return;
-  try{ const a=document.createElement('a'); a.href=reportDataUrl; a.download='sommerfest-statistik.png';
+  try{ const a=document.createElement('a'); a.href=reportDataUrl; a.download=reportDownloadName(lastReportPayload);
     document.body.appendChild(a); a.click(); a.remove();
   }catch(e){ alert('Zum Speichern: lange auf das Bild drücken → „Bild sichern“.'); }
 };
@@ -626,9 +800,9 @@ if(!CLUB){
 else {
 
 const CLUBCFG = CLUBS[CLUB];
-(function(){                                    // Logo in den Kopf (Name folgt nach applyClubName)
+(function(){                                    // Event-Logo in den Kopf (Name folgt nach applyClubName)
   const img = document.querySelector('header .logo');
-  if(img){ img.src = CLUBCFG.logo; img.alt = CLUBCFG.name; img.classList.add('logo-'+CLUB); }
+  if(img){ img.src = DEFAULT_EVENT_LOGO; img.alt = DEFAULT_EVENT; }
 })();
 
 let MENU = [];               // wird nach den Hilfsfunktionen aufgebaut (Standard ODER bearbeitet)
@@ -695,8 +869,59 @@ function itemName(id){ const m=byId(id); if(m) return m.name; return (nameReg &&
 function clubName(){ const n=load('kassa_cname',''); return (typeof n==='string' && n.trim())?n.trim():CLUBCFG.name; }
 function applyClubName(){ const nm=document.getElementById('clubName'); if(nm) nm.textContent=clubName(); }
 
+function eventName(){
+  const n = load('kassa_ename','');
+  return (typeof n==='string' && n.trim()) ? n.trim() : DEFAULT_EVENT;
+}
+function applyEventName(){
+  const el = document.getElementById('eventName');
+  if(el) el.textContent = eventName();
+  const logo = document.querySelector('header .logo');
+  if(logo) logo.alt = eventName();
+}
+function customEventLogo(){
+  const v = load('kassa_logo','');
+  return (typeof v==='string' && /^data:image\/(png|jpeg|jpg|webp|gif)/i.test(v)) ? v : '';
+}
+function eventLogoSrc(){ return customEventLogo() || DEFAULT_EVENT_LOGO; }
+function applyEventLogo(){
+  const src = eventLogoSrc();
+  const img = document.querySelector('header .logo');
+  if(img){ img.src = src; img.alt = eventName(); }
+  const prev = document.getElementById('edLogoPreview');
+  if(prev) prev.src = src;
+}
+function saveEventLogo(dataUrl){
+  if(typeof dataUrl==='string' && /^data:image\/(png|jpeg|jpg|webp|gif)/i.test(dataUrl)){
+    store('kassa_logo', dataUrl);
+  }
+  applyEventLogo();
+}
+function resetEventLogo(){
+  try{ localStorage.removeItem('kassa_logo_'+CLUB); }catch(e){}
+  applyEventLogo();
+}
+function compactLogoDataUrl(img){
+  const max = 280;
+  let w = img.naturalWidth || img.width || 1;
+  let h = img.naturalHeight || img.height || 1;
+  const scale = Math.min(1, max / Math.max(w,h));
+  w = Math.max(1, Math.round(w*scale));
+  h = Math.max(1, Math.round(h*scale));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.clearRect(0,0,w,h);
+  x.drawImage(img, 0, 0, w, h);
+  let url = '';
+  try{ url = c.toDataURL('image/webp', 0.86); }catch(e){ url = ''; }
+  if(!url || url.indexOf('image/webp') < 0) url = c.toDataURL('image/png');
+  return url;
+}
+
 buildMenu();
 applyClubName();
+applyEventName();
+applyEventLogo();
 
 // ---- Zustand (laufende Bestellung) ----------------------------------------
 let cart = {};        // id -> menge
@@ -1139,7 +1364,7 @@ document.getElementById('btnClub').onclick = ()=>{
 function rebuildCard(){                                    // nach Änderungen alles neu aufbauen
   buildGrid('speisen',  document.getElementById('gridSpeisen'));
   buildGrid('getraenke',document.getElementById('gridGetraenke'));
-  applyClubName(); render(); updateCounter();
+  applyClubName(); applyEventName(); applyEventLogo(); render(); updateCounter();
 }
 function edRow(item, cat){                                 // eine Editor-Zeile bauen
   const r = document.createElement('div'); r.className='edrow';
@@ -1158,10 +1383,25 @@ function edRow(item, cat){                                 // eine Editor-Zeile 
 }
 function renderAdmin(){
   document.getElementById('edClubName').value = clubName();
+  document.getElementById('edEventName').value = eventName();
+  applyEventLogo();
+  const st = document.getElementById('scanStatus'); if(st) st.textContent = '';
+  const ch = document.getElementById('scanChoice'); if(ch) ch.classList.remove('show');
+  if(typeof pendingScanItems !== 'undefined') pendingScanItems = null;
   const es = document.getElementById('edSpeisen');   es.innerHTML='';
   const eg = document.getElementById('edGetraenke'); eg.innerHTML='';
   MENU.filter(m=>m.cat==='speisen'  ).forEach(m=> es.appendChild(edRow(m,'speisen')));
   MENU.filter(m=>m.cat==='getraenke').forEach(m=> eg.appendChild(edRow(m,'getraenke')));
+}
+function fillEditorFromItems(items, replace){
+  const es = document.getElementById('edSpeisen');
+  const eg = document.getElementById('edGetraenke');
+  if(replace){ es.innerHTML=''; eg.innerHTML=''; }
+  (items||[]).forEach(it=>{
+    const cat = it.cat==='speisen' ? 'speisen' : 'getraenke';
+    const row = edRow({ id:'', name:it.name, c:it.c, pfand:!!it.pfand, cat }, cat);
+    (cat==='speisen'?es:eg).appendChild(row);
+  });
 }
 document.getElementById('btnEdit').onclick = ()=>{        // aus der (PIN-geschützten) Auswertung
   renderAdmin();
@@ -1178,10 +1418,136 @@ document.getElementById('admin').addEventListener('click', e=>{
   if(e.target.id==='admin') document.getElementById('admin').classList.remove('open');
 });
 document.getElementById('edReset').onclick = ()=>{
-  if(confirm('Karte auf die Standard-Artikel und -Preise zurücksetzen?\nDein bearbeiteter Vereinsname bleibt erhalten.\nBereits kassierte Summen bleiben unverändert.')){
+  if(confirm('Karte auf die Standard-Artikel und -Preise zurücksetzen?\nDein bearbeiteter Vereinsname, die Veranstaltung und das Logo bleiben erhalten.\nBereits kassierte Summen bleiben unverändert.')){
     resetMenu(); rebuildCard(); renderAdmin();
   }
 };
+let pendingScanItems = null;
+function setScanStatus(msg){ const el=document.getElementById('scanStatus'); if(el) el.textContent = msg || ''; }
+function loadTesseract(){
+  if(window.Tesseract && window.Tesseract.createWorker) return Promise.resolve(window.Tesseract);
+  if(loadTesseract._p) return loadTesseract._p;
+  loadTesseract._p = new Promise((resolve, reject)=>{
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.async = true;
+    s.onload = ()=> (window.Tesseract && window.Tesseract.createWorker) ? resolve(window.Tesseract) : reject(new Error('ocr-missing'));
+    s.onerror = ()=> reject(new Error('ocr-offline'));
+    document.head.appendChild(s);
+  }).catch(err=>{ loadTesseract._p = null; throw err; });
+  return loadTesseract._p;
+}
+function preprocessMenuPhoto(img){
+  const maxW = 1800;
+  let w = img.naturalWidth || img.width || 1;
+  let h = img.naturalHeight || img.height || 1;
+  if(w > maxW){ h = Math.max(1, Math.round(h * maxW / w)); w = maxW; }
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
+  const data = ctx.getImageData(0, 0, w, h);
+  const d = data.data;
+  const contrast = 1.4, intercept = 128 * (1 - contrast);
+  for(let i=0;i<d.length;i+=4){
+    let g = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
+    g = Math.max(0, Math.min(255, g * contrast + intercept));
+    d[i] = d[i+1] = d[i+2] = g;
+  }
+  ctx.putImageData(data, 0, 0);
+  return c;
+}
+function readFileAsImage(file){
+  return new Promise((resolve, reject)=>{
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = ()=>{ URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); reject(new Error('bild')); };
+    img.src = url;
+  });
+}
+async function scanMenuPhoto(file){
+  const choice = document.getElementById('scanChoice');
+  if(choice) choice.classList.remove('show');
+  pendingScanItems = null;
+  if(!file){ setScanStatus('Kein Foto gewählt.'); return; }
+  if(typeof navigator.onLine==='boolean' && !navigator.onLine){
+    setScanStatus('Keine Internetverbindung. Die Texterkennung braucht einmalig Netz.');
+    alert('Keine Internetverbindung.\nDie automatische Kartenerkennung braucht einmalig Internet, um die Texterkennung zu laden.');
+    return;
+  }
+  try{
+    setScanStatus('Foto wird vorbereitet…');
+    const img = await readFileAsImage(file);
+    const canvas = preprocessMenuPhoto(img);
+    setScanStatus('Lade Texterkennung…');
+    const Tess = await loadTesseract();
+    const worker = await Tess.createWorker('deu', 1, {
+      logger: m => {
+        if(!m) return;
+        if(m.status==='recognizing text'){
+          const pct = Math.max(0, Math.min(100, Math.round((m.progress||0)*100)));
+          setScanStatus('Erkenne Text… '+pct+' %');
+        } else if(m.status){
+          setScanStatus('Texterkennung: '+m.status+'…');
+        }
+      }
+    });
+    let text = '';
+    try{
+      const ret = await worker.recognize(canvas);
+      text = (ret && ret.data && ret.data.text) ? ret.data.text : '';
+    } finally {
+      try{ await worker.terminate(); }catch(e){}
+    }
+    const items = parseMenuOcr(text);
+    if(!items.length){
+      setScanStatus('Nichts erkannt. Bitte näher, gerader und heller fotografieren.');
+      alert('Auf dem Foto wurde keine Speisekarte erkannt.\nBitte näher heran, gerade halten und noch einmal versuchen.');
+      return;
+    }
+    pendingScanItems = items;
+    setScanStatus(items.length+' Artikel erkannt. Ersetzen oder hinzufügen?');
+    if(choice) choice.classList.add('show');
+  }catch(e){
+    const offline = (e && (e.message==='ocr-offline' || e.message==='ocr-missing')) || (typeof navigator.onLine==='boolean' && !navigator.onLine);
+    setScanStatus(offline ? 'Texterkennung konnte nicht geladen werden (offline?).' : 'Foto konnte nicht gelesen werden.');
+    alert(offline
+      ? 'Die Texterkennung konnte nicht geladen werden.\nBitte Internet prüfen und erneut versuchen.'
+      : 'Das Foto konnte nicht gelesen werden. Bitte ein anderes Bild wählen.');
+  }
+}
+document.getElementById('edLogoPick').onclick = ()=> document.getElementById('edLogoFile').click();
+document.getElementById('edLogoFile').onchange = async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  try{
+    const img = await readFileAsImage(file);
+    saveEventLogo(compactLogoDataUrl(img));
+  }catch(err){ alert('Logo konnte nicht gelesen werden.'); }
+};
+document.getElementById('edLogoReset').onclick = ()=>{ resetEventLogo(); };
+document.getElementById('edScanBtn').onclick = ()=> document.getElementById('edMenuPhoto').click();
+document.getElementById('edMenuPhoto').onchange = e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  scanMenuPhoto(file);
+};
+document.getElementById('scanReplace').onclick = ()=>{
+  if(!pendingScanItems) return;
+  fillEditorFromItems(pendingScanItems, true);
+  setScanStatus(pendingScanItems.length+' Artikel übernommen – bitte prüfen und speichern.');
+  document.getElementById('scanChoice').classList.remove('show');
+  pendingScanItems = null;
+};
+document.getElementById('scanAppend').onclick = ()=>{
+  if(!pendingScanItems) return;
+  fillEditorFromItems(pendingScanItems, false);
+  setScanStatus(pendingScanItems.length+' Artikel hinzugefügt – bitte prüfen und speichern.');
+  document.getElementById('scanChoice').classList.remove('show');
+  pendingScanItems = null;
+};
+
 document.getElementById('edSave').onclick = ()=>{
   const rows = Array.from(document.querySelectorAll('#admin .edrow'));
   const menu = [];
@@ -1200,6 +1566,10 @@ document.getElementById('edSave').onclick = ()=>{
   const cn = (document.getElementById('edClubName').value||'').replace(/\s+/g,' ').trim().slice(0,24);
   if(cn && cn!==CLUBCFG.name) store('kassa_cname', cn);
   else { try{ localStorage.removeItem('kassa_cname_'+CLUB); }catch(e){} }
+  // Veranstaltungsname speichern/zurücksetzen
+  const en = (document.getElementById('edEventName').value||'').replace(/\s+/g,' ').trim().slice(0,40);
+  if(en && en!==DEFAULT_EVENT) store('kassa_ename', en);
+  else { try{ localStorage.removeItem('kassa_ename_'+CLUB); }catch(e){} }
   // Karte speichern
   MENU = sanitizeMenu(menu);
   MENU_IDS = new Set(MENU.map(m=>m.id));
@@ -1227,7 +1597,7 @@ function statsPayload(){
   MENU.forEach(m=>{ if(g.items[m.id]>0) it.push({ n:m.name, q:g.items[m.id] }); });
   Object.keys(g.items).forEach(id=>{ if(g.items[id]>0 && !MENU_IDS.has(id)) it.push({ n:itemName(id), q:g.items[id] }); });
   const days = archive.concat([day]).map(d=>({ s:d.start||'', cash:cashOf(d), n:d.count }));
-  return { v:2, club:clubName(), t:heute(), w:g.ware, po:g.pfandOut, pb:g.pfandBack, c:g.count, it, days };
+  return { v:2, club:clubName(), ev:eventName(), t:heute(), w:g.ware, po:g.pfandOut, pb:g.pfandBack, c:g.count, it, days };
 }
 
 // ---- QR: Statistik aufs Handy senden (zum Speichern) ----------------------
@@ -1311,7 +1681,7 @@ function party(n){
     `🍺 ${n} Getränke – Prost! 🎉`,
     `🎉 ${n} verkauft – ihr seid Maschinen!`,
     `🍻 ${n}er-Marke geknackt! Weiter zapfen!`,
-    `🍺 ${n}! Auf das Sommerfest! 🌺`,
+    `🍺 ${n}! Auf ${eventName()}! 🌺`,
     `🔥 ${n} Getränke – die Hütte brennt!`
   ];
   const p = document.getElementById('party');
@@ -1383,6 +1753,8 @@ try{ window.KASSA = { CLUB, CLUBCFG, byId, eur, centsFromInput, b64urlEncode, b6
   totals, recordSale, render, gesamt, cashOf, leer, saveDay, saveFest, saveCounter, updateCounter,
   DEVID, saveImp, impCount, impSum, makeMerge, makeTransfer, handleMergeUrl, showDay, statsPayload,
   esc, itemName, clubName, applyClubName, buildMenu, saveMenu, resetMenu, rebuildCard, genId, sanitizeMenu, baseMenu,
+  DEFAULT_EVENT, DEFAULT_EVENT_LOGO, eventName, applyEventName, eventSlug, payloadEventName, reportDownloadName,
+  eventLogoSrc, customEventLogo, saveEventLogo, resetEventLogo, applyEventLogo, parseMenuOcr, fillEditorFromItems,
   get MENU(){return MENU}, get MENU_IDS(){return MENU_IDS},
   get cart(){return cart}, set cart(v){cart=v},
   get pfandBack(){return pfandBack}, set pfandBack(v){pfandBack=v},
