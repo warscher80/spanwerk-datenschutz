@@ -772,14 +772,16 @@ const resetState = page => page.evaluate(() => {
         custom: K.eventLogoSrc(),
         stored: JSON.parse(localStorage.getItem('kassa_logo_fsgl')),
         header: document.querySelector('header .logo').getAttribute('src'),
-        badge: getComputedStyle(document.querySelector('header .logo')).backgroundColor
+        radius: getComputedStyle(document.querySelector('header .logo')).borderRadius,
+        shadow: getComputedStyle(document.querySelector('header .logo')).boxShadow
       };
     }, tiny);
-    eq(a.def, 'dreikoenigsmarkt-logo.png', 'Standardlogo ist das Osttirol-/Marktlogo');
+    eq(a.def, 'dreikoenigsmarkt-logo.png', 'Standardlogo ist das Dreikönigsmarkt-Emblem');
     eq(a.custom, tiny, 'eigenes Logo wird verwendet');
     eq(a.stored, tiny, 'eigenes Logo liegt in localStorage');
     eq(a.header, tiny, 'Kopfzeile zeigt eigenes Logo');
-    ok(a.badge && a.badge !== 'rgba(0, 0, 0, 0)' && a.badge !== 'transparent', 'Logo sitzt auf hellem Badge-Hintergrund');
+    ok(a.radius === '50%' || parseFloat(a.radius) >= 50, 'Logo wird kreisrund dargestellt');
+    ok(a.shadow && a.shadow !== 'none', 'Logo hat einen dezenten hellen Ring');
 
     const rst = await page.evaluate(() => {
       window.KASSA.resetEventLogo();

@@ -34,9 +34,9 @@
     display:flex; align-items:center; gap:8px}
   header .side{flex:1 1 0; min-width:0; display:flex; align-items:center}
   header .side.right{justify-content:flex-end}
-  header .logo{width:118px; height:118px; border-radius:14px; flex:0 0 auto;
-    object-fit:contain; background:#fff; padding:7px;
-    box-shadow:0 1px 5px rgba(0,0,0,.22)}
+  header .logo{width:118px; height:118px; border-radius:50%; flex:0 0 auto;
+    object-fit:contain; background:transparent; padding:0;
+    box-shadow:0 0 0 3px rgba(255,255,255,.9), 0 2px 8px rgba(0,0,0,.22)}
   header .clubname{font-size:.6em; font-weight:800; opacity:.95; vertical-align:middle;
     background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.5);
     border-radius:8px; padding:1px 8px; margin-left:4px; white-space:nowrap}
@@ -245,6 +245,7 @@
   body.dark .item.has{background:#173021}
   body.dark .btn-close{background:#2c343d; color:var(--ink)}
   body.dark .btn-reset{background:var(--card)}
+  body.dark header .logo{box-shadow:0 0 0 3px rgba(255,255,255,.92), 0 2px 10px rgba(0,0,0,.35)}
 
   /* Feier-Animation (Bier-Meilenstein) */
   .party{position:fixed; inset:0; z-index:40; display:none; pointer-events:none;
@@ -288,8 +289,10 @@
   #admin .sheet{max-width:560px}
   #admin .wg input{width:auto; flex:1; min-width:0; text-align:left}
   .ed-logo{display:flex; gap:10px; align-items:center; margin:4px 0 12px; flex-wrap:wrap}
-  .ed-logo img{width:108px; height:64px; object-fit:contain; background:#fff;
-    border:1px solid var(--line); border-radius:12px; padding:5px}
+  .ed-logo img{width:72px; height:72px; object-fit:contain; background:transparent;
+    border:none; border-radius:50%; padding:0;
+    box-shadow:0 0 0 2px rgba(255,255,255,.95), 0 0 0 3px rgba(26,35,48,.12), 0 1px 4px rgba(0,0,0,.12)}
+  body.dark .ed-logo img{box-shadow:0 0 0 2px rgba(255,255,255,.88), 0 1px 4px rgba(0,0,0,.35)}
   .ed-logo .ed-logo-btns{display:flex; flex-direction:column; gap:6px; flex:1; min-width:160px}
   .ed-logo button,.ed-scan{border:none; border-radius:10px; padding:10px 12px;
     font-size:14px; font-weight:700; cursor:pointer}
