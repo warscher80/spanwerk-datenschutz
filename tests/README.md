@@ -1,4 +1,4 @@
-# Sommerfest-Kassa – Tests
+# Kassa – Tests
 
 Automatische Tests für `kassa.html` (Unit-Logik **und** End-to-End im echten Browser).
 Sie laufen gegen die **echte** Datei über den Chromium-Browser (Playwright) und
@@ -44,3 +44,6 @@ Das Skript findet Playwright automatisch (lokal oder global).
 | 2-Tablet-Zusammenführung | Merge per QR, kein Doppelzählen |
 | QR-Fallback | ohne QR-Bibliothek wird die Statistik als Bild angeboten |
 | Speicherfehler | sichtbare Warnung statt stillem Ignorieren |
+| Veranstaltungsname | Standard, eigener Name, QR-Payload/Fallback, Dateiname |
+| Logo | Standardlogo, eigenes Logo in localStorage, Reset, Vereinstrennung |
+| OCR-Parser | Preise, Größen (`0,3 l`/`0,5 l`), Rubriken, Speisen/Getränke, Pfand |

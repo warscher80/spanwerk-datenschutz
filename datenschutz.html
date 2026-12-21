@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#e8920c">
-<title>Datenschutz – Sommerfest Kassa</title>
+<title>Datenschutz – Kassiersystem</title>
 <link rel="icon" href="icon-192.png">
 <style>
   :root{--orange:#e8920c;--ink:#1a2330;--muted:#6b7585;--bg:#f4f5f7;--card:#fff;--line:#e3e6ea}
@@ -30,15 +30,15 @@
 </head>
 <body>
 <header>
-  <img src="icon-192.png" alt="Sommerfest Kassa">
+  <img src="icon-192.png" alt="Kassiersystem">
   <h1>Datenschutzerklärung</h1>
-  <div class="sub">Sommerfest Kassa · Kassiersystem à la Nico Warscher</div>
+  <div class="sub">Dreikönigsmarkt Lienz · Kassiersystem à la Nico Warscher</div>
 </header>
 <main>
 
   <section class="big">
     <h2>Kurzfassung</h2>
-    <p>Die Sommerfest Kassa ist ein <b>reines Kassier-Werkzeug</b>. Es gibt <b>kein Benutzerkonto</b>,
+    <p>Das Kassiersystem ist ein <b>reines Kassier-Werkzeug</b>. Es gibt <b>kein Benutzerkonto</b>,
     <b>keine Anmeldung</b>, <b>kein Tracking</b> und <b>keine Werbung</b>. Alle Kassendaten bleiben
     <b>ausschließlich auf dem jeweiligen Gerät</b> gespeichert und werden <b>nicht an einen Server
     übertragen</b>. Es werden <b>keine personenbezogenen Daten von Kundinnen und Kunden</b> erfasst.</p>
@@ -59,7 +59,8 @@
       <li>gewählter Verein (FSGL oder SCL)</li>
       <li>laufende Bestellung, Tages- und Festsummen, Artikel-Stückzahlen</li>
       <li>Wechselgeld-Startbetrag und Pfand-Stände</li>
-      <li>Einstellungen (z. B. Abend-Modus, PIN für die Auswertung)</li>
+      <li>Einstellungen (z. B. Abend-Modus, PIN für die Auswertung, Veranstaltungsname und Logo)</li>
+      <li>optional ein Foto der Speisekarte oder eines Logos – nur lokal auf dem Gerät, zur Texterkennung bzw. Anzeige</li>
     </ul>
     <p>Diese Daten enthalten <b>keine Namen, Adressen, Zahlungsmittel oder sonstigen
     personenbezogenen Daten</b> von Gästen.</p>
@@ -75,10 +76,12 @@
 
   <section>
     <h2>Internetverbindung</h2>
-    <p>Die App funktioniert <b>offline</b>. Eine Internetverbindung wird nur benötigt, um die App
+    <p>Die App funktioniert <b>offline</b>. Eine Internetverbindung wird benötigt, um die App
     erstmals zu laden oder eine neue Version zu holen. Dabei werden die App-Dateien von
     <b>GitHub Pages</b> (GitHub, Inc.) ausgeliefert; dabei kann – wie bei jedem Website-Aufruf –
-    technisch bedingt die IP-Adresse des Geräts verarbeitet werden. Es werden von der App selbst
+    technisch bedingt die IP-Adresse des Geräts verarbeitet werden. Die optionale Kartenerkennung
+    lädt einmalig die Texterkennung (Tesseract.js) von einem CDN (jsDelivr); das Foto selbst wird
+    <b>nicht</b> hochgeladen. Es werden von der App selbst
     <b>keine</b> Analyse- oder Tracking-Dienste eingebunden.</p>
   </section>
 
@@ -87,8 +90,9 @@
     <ul>
       <li><b>Bildschirm wach halten:</b> damit das Tablet beim Kassieren nicht in den Standby geht.</li>
       <li><b>Vibration</b> (optional): kurze Rückmeldung bei bestimmten Aktionen.</li>
+      <li><b>Kamera / Fotos</b> (optional): nur wenn du selbst ein Logo oder eine Speisekarte fotografierst bzw. auswählst. Die Bilder bleiben auf dem Gerät.</li>
     </ul>
-    <p>Es wird <b>kein</b> Zugriff auf Standort, Kontakte, Kamera-Aufnahmen, Mikrofon o. Ä. genutzt.</p>
+    <p>Es wird <b>kein</b> Zugriff auf Standort, Kontakte oder Mikrofon genutzt. Kamera und Fotomediathek werden nur nach deinem Tippen auf „Logo“ oder „Karte abfotografieren“ angefragt.</p>
   </section>
 
   <section>
@@ -106,6 +110,6 @@
   </section>
 
 </main>
-<footer>Sommerfest Lienz · Sommerfest Kassa</footer>
+<footer>Dreikönigsmarkt Lienz · Kassiersystem</footer>
 </body>
 </html>
