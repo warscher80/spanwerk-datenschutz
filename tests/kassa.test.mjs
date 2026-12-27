@@ -51,11 +51,11 @@ async function freshPage(browser, club) {
   page.on('pageerror', e => errors.push(String(e)));
   const dlg = attachDialogs(page);
   await page.goto(FILE);
-  if (club) {
-    await page.evaluate(c => localStorage.setItem('kassa_club', c), club);
+  if (club === 'fsgl') {
+    await page.evaluate(() => localStorage.setItem('kassa_club', 'fsgl'));
     await page.reload();
-    await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
   }
+  await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
   return { ctx, page, errors, dlg };
 }
 // internen Zustand zurücksetzen (ohne echte Reset-Buttons)
@@ -306,37 +306,30 @@ const resetState = page => page.evaluate(() => {
     await ctx.close();
   }
 
-  // ================= 10. Alter FSGL-Eintrag fällt sauber auf Login zurück =
+  // ================= 10. Alter FSGL-Eintrag startet trotzdem SCL ==========
   {
-    group('Alter FSGL-localStorage fällt auf SCL-Login zurück');
+    group('Alter FSGL-localStorage startet direkt die SCL-Kasse');
     const { ctx, page, dlg } = await freshPage(browser, 'scl');
     dlg.confirm = true;
     await resetState(page);
     await page.evaluate(() => { const K = window.KASSA; K.cart = { bier50: 3 }; document.getElementById('btnNew').click(); });
     await page.evaluate(() => localStorage.setItem('kassa_club', 'fsgl'));
     await page.reload();
-    await page.waitForFunction(() => document.getElementById('picker').classList.contains('open'));
-    const stale = await page.evaluate(() => ({
-      picker: document.getElementById('picker').classList.contains('open'),
-      club: localStorage.getItem('kassa_club'),
-      fsglBtn: !!document.querySelector('.pclubs [data-club="fsgl"]'),
-      sclBtn: !!document.querySelector('.pclubs [data-club="scl"]'),
-      kassa: !!window.KASSA,
-      errorsHint: document.body.innerText
-    }));
-    ok(stale.picker, 'alter FSGL-Eintrag zeigt die SCL-Anmeldung');
-    eq(stale.club, null, 'alter FSGL-Eintrag wird aus localStorage entfernt');
-    eq(stale.fsglBtn, false, 'kein FSGL-Knopf auf der Anmeldung');
-    ok(stale.sclBtn, 'SCL-Knopf bleibt sichtbar');
-    eq(stale.kassa, false, 'ohne gültigen Verein startet die Kasse nicht');
-    ok(!/FSGL/.test(stale.errorsHint), 'Anmeldung erwähnt FSGL nicht');
-    dlg.prompt = '1610';
-    await page.click('.pclubs [data-club="scl"]');
     await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
-    const back = await page.evaluate(() => ({ name: window.KASSA.CLUBCFG.name, ware: window.KASSA.gesamt().ware, count: window.KASSA.gesamt().count }));
-    eq(back.name, 'SCL', 'nach Code wieder SCL');
-    eq(back.ware, 1350, 'SCL-Daten bleiben erhalten (3× Bier = 13,50 €)');
-    eq(back.count, 1, 'SCL-Verkäufe bleiben erhalten');
+    const stale = await page.evaluate(() => ({
+      picker: !!document.getElementById('picker'),
+      club: localStorage.getItem('kassa_club'),
+      name: window.KASSA.CLUBCFG.name,
+      ware: window.KASSA.gesamt().ware,
+      count: window.KASSA.gesamt().count,
+      menuKey: localStorage.getItem('kassa_tag2_scl') != null
+    }));
+    eq(stale.picker, false, 'kein Vereins-/Code-Overlay mehr');
+    eq(stale.club, 'scl', 'alter FSGL-Eintrag wird auf scl gesetzt');
+    eq(stale.name, 'SCL', 'Kasse startet als SCL');
+    eq(stale.ware, 1350, 'SCL-Daten bleiben erhalten (3× Bier = 13,50 €)');
+    eq(stale.count, 1, 'SCL-Verkäufe bleiben erhalten');
+    ok(stale.menuKey, 'SCL-Schlüssel kassa_tag2_scl bleibt in Gebrauch');
     await ctx.close();
   }
 
@@ -402,11 +395,12 @@ const resetState = page => page.evaluate(() => {
     const rep = await rpage.evaluate(() => ({
       open: document.getElementById('report').classList.contains('open'),
       src: (document.getElementById('reportImg').src || '').slice(0, 22),
-      pickerOpen: document.getElementById('picker').classList.contains('open')
+      picker: !!document.getElementById('picker'),
+      kassa: !!window.KASSA
     }));
-    ok(rep.open, 'QR-Bericht öffnet sich ohne Vereinswahl');
+    ok(rep.open, 'QR-Bericht öffnet sich ohne Kassenstart');
     eq(rep.src, 'data:image/png;base64,', 'Bericht als PNG-Bild erzeugt');
-    ok(!rep.pickerOpen, 'im Bericht-Modus keine Vereinsauswahl');
+    ok(!rep.picker && !rep.kassa, 'im Bericht-Modus keine Kassenoberfläche');
     await rctx.close();
   }
 
@@ -419,13 +413,14 @@ const resetState = page => page.evaluate(() => {
     page.on('pageerror', e => errors.push(String(e)));
     attachDialogs(page);
     await page.goto(FILE + '#r=####kaputt####');
-    await page.waitForFunction(() => window.KASSA || document.getElementById('picker').classList.contains('open'));
+    await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
     const r = await page.evaluate(() => ({
-      picker: document.getElementById('picker').classList.contains('open'),
-      report: document.getElementById('report').classList.contains('open')
+      picker: !!document.getElementById('picker'),
+      report: document.getElementById('report').classList.contains('open'),
+      kassa: !!window.KASSA
     }));
     eq(errors.length, 0, 'kaputte QR-URL wirft keinen Fehler');
-    ok(r.picker && !r.report, 'kaputte QR-URL -> normale Vereinsauswahl statt leerer Seite');
+    ok(r.kassa && !r.report && !r.picker, 'kaputte QR-URL -> Kasse startet direkt statt leerer Seite');
     await ctx.close();
   }
 
@@ -472,42 +467,30 @@ const resetState = page => page.evaluate(() => {
     await ctx.close();
   }
 
-  // ================= 17. SCL-Anmeldung: Code-Prüfung ======================
+  // ================= 17. Start ohne Code, Tagessumme mit 1610 =============
   {
-    group('SCL-Anmeldung mit richtigem/falschem Code');
-    let { ctx, page, dlg } = await freshPage(browser, null);
-    const ui = await page.evaluate(() => ({
-      fsglBtn: !!document.querySelector('.pclubs [data-club="fsgl"]'),
-      sclBtn: !!document.querySelector('.pclubs [data-club="scl"]'),
-      text: document.getElementById('picker').innerText
-    }));
-    eq(ui.fsglBtn, false, 'Anmeldung ohne FSGL-Knopf');
-    ok(ui.sclBtn, 'Anmeldung zeigt SCL');
-    ok(!/FSGL/.test(ui.text), 'Anmeldung erwähnt FSGL nicht');
-    dlg.prompt = '0000';
-    await page.click('.pclubs [data-club="scl"]');
-    let saved = await page.evaluate(() => localStorage.getItem('kassa_club'));
-    eq(saved, null, 'falscher Code speichert keinen Verein');
-    ok(dlg.messages.some(m => /Falscher Code/i.test(m)), 'Meldung "Falscher Code"');
-    dlg.prompt = '1989'; dlg.messages.length = 0;
-    await page.click('.pclubs [data-club="scl"]');
-    saved = await page.evaluate(() => localStorage.getItem('kassa_club'));
-    eq(saved, null, 'alter Code 1989 speichert keinen Verein');
-    dlg.cancel = true;
-    await page.click('.pclubs [data-club="scl"]');
-    saved = await page.evaluate(() => localStorage.getItem('kassa_club'));
-    eq(saved, null, 'Abbrechen speichert keinen Verein');
-    dlg.cancel = false; dlg.prompt = ' 1610 ';
-    await page.click('.pclubs [data-club="scl"]');
-    await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
-    const cfg = await page.evaluate(() => ({
+    group('Start ohne Code-Abfrage, Tagessumme fragt 1610');
+    const { ctx, page, dlg } = await freshPage(browser, null);
+    const start = await page.evaluate(() => ({
+      picker: !!document.getElementById('picker'),
+      kassa: !!window.KASSA,
+      name: window.KASSA && window.KASSA.CLUBCFG.name,
       club: localStorage.getItem('kassa_club'),
-      name: window.KASSA.CLUBCFG.name,
-      code: window.KASSA.CLUBCFG.code
+      items: document.querySelectorAll('button.item').length
     }));
-    eq(cfg.club, 'scl', 'richtiger Code 1610 (mit Leerzeichen) speichert SCL');
-    eq(cfg.name, 'SCL', 'SCL geladen');
-    eq(cfg.code, '1610', 'SCL-Code ist 1610');
+    eq(start.picker, false, 'kein Start-Overlay');
+    ok(start.kassa, 'Kasse startet ohne Code');
+    eq(start.name, 'SCL', 'SCL ist aktiv');
+    eq(start.club, 'scl', 'kassa_club wird auf scl gesetzt');
+    ok(start.items >= 14, 'SCL-Artikel sind sofort sichtbar');
+    ok(!dlg.messages.some(m => /Code eingeben/i.test(m)), 'beim Start keine Code-Abfrage');
+    dlg.prompt = '0000'; dlg.messages.length = 0;
+    await page.click('#btnTag');
+    ok(dlg.messages.some(m => /PIN für Auswertung/i.test(m)), 'Tagessumme fragt nach dem PIN');
+    ok(dlg.messages.some(m => /Falscher PIN/i.test(m)), 'falscher Tagessumme-PIN wird abgelehnt');
+    dlg.prompt = ' 1610 ';
+    await page.click('#btnTag');
+    ok(await page.evaluate(() => document.getElementById('modal').classList.contains('open')), 'PIN 1610 öffnet Tagessumme');
     await ctx.close();
   }
 
@@ -1024,19 +1007,14 @@ const resetState = page => page.evaluate(() => {
       event: window.KASSA.eventName(),
       pin: window.KASSA.DEFAULT_PIN,
       storedPin: localStorage.getItem('kassa_pin'),
-      code: window.KASSA.CLUBCFG.code
+      club: localStorage.getItem('kassa_club')
     }));
     eq(errors.length, 0, 'kaputte Speisekarte wirft keinen Fehler');
     eq(r.items, 14, 'kaputte Speisekarte -> SCL-Standard');
     eq(r.event, 'Adventmarkt Lienz', 'eigener Veranstaltungsname bleibt erhalten');
     eq(r.storedPin, '1610', 'alter Standard-PIN 1234 wird auf 1610 migriert');
-    eq(r.code, '1610', 'SCL-Code 1610');
+    eq(r.club, 'scl', 'Kasse bleibt auf SCL-Schlüsseln');
     await ctx.close();
-
-    const scl = await freshPage(browser, 'scl');
-    const sc = await scl.page.evaluate(() => window.KASSA.CLUBCFG.code);
-    eq(sc, '1610', 'SCL-Code 1610');
-    await scl.ctx.close();
   }
 
   // ================= 30. Editor-Modal auf kleinem Display =================
@@ -1049,8 +1027,6 @@ const resetState = page => page.evaluate(() => {
     const dlg = attachDialogs(page);
     dlg.prompt = '1610'; dlg.confirm = true;
     await page.goto(FILE);
-    await page.evaluate(() => localStorage.setItem('kassa_club', 'scl'));
-    await page.reload();
     await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
     await page.click('#btnTag');
     await page.click('#btnEdit');

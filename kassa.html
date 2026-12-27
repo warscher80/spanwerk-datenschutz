@@ -208,7 +208,7 @@
     padding:18px; box-shadow:0 12px 40px rgba(0,0,0,.3); margin:12px auto;
     max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px);
     overflow-y:auto; -webkit-overflow-scrolling:touch}
-  body:has(.modal.open), body:has(.report.open), body:has(.picker.open){overflow:hidden}
+  body:has(.modal.open), body:has(.report.open){overflow:hidden}
   .sheet h2{margin:0 0 2px; font-size:20px}
   .sheet .sub{color:var(--muted); font-size:13px; margin-bottom:14px}
   .cash{background:#f1fbf4; border:1px solid var(--green); border-radius:12px;
@@ -331,22 +331,6 @@
   #reportSave{background:var(--green); color:#fff}
   #reportClose{background:#e7eaee; color:#23262b}
 
-  /* Vereins-Auswahl (Picker) */
-  .picker{position:fixed; inset:0; z-index:50; background:var(--orange); display:none;
-    align-items:center; justify-content:center; padding:20px}
-  .picker.open{display:flex}
-  .picker .pcard{background:#fff; border-radius:18px; padding:26px 22px; max-width:540px;
-    width:100%; text-align:center; box-shadow:0 12px 40px rgba(0,0,0,.3)}
-  .picker h2{margin:0 0 6px; font-size:24px; color:var(--ink)}
-  .picker p{margin:0 0 20px; color:var(--muted); font-size:15px}
-  .picker .pclubs{display:flex; gap:14px; flex-wrap:wrap; justify-content:center}
-  .picker .pclubs button{flex:1 1 190px; min-width:160px; background:#f4f5f7;
-    border:2px solid var(--line); border-radius:16px; padding:20px 12px; cursor:pointer;
-    display:flex; flex-direction:column; align-items:center; gap:12px}
-  .picker .pclubs button:active{background:#e9ebee}
-  .picker .pclubs img{height:76px; width:auto; max-width:92%; object-fit:contain}
-  .picker .pclubs span{font-size:21px; font-weight:800; color:var(--ink)}
-  .btn-club{background:#5b6573; color:#fff}
 </style>
 </head>
 <body>
@@ -530,19 +514,9 @@
   </div>
 </div>
 
-<div class="picker" id="picker">
-  <div class="pcard">
-    <h2>SCL</h2>
-    <p>Bitte den Vereins-Code eingeben.</p>
-    <div class="pclubs">
-      <button data-club="scl"><img src="scl-logo.png" alt="SCL"><span>SCL</span></button>
-    </div>
-  </div>
-</div>
-
 <script src="qrcode.js"></script>
 <script>
-// ---- Kern: Cent-Rechnung + QR-Bericht (funktioniert auch OHNE Vereinswahl) -
+// ---- Kern: Cent-Rechnung + QR-Bericht --------------------------------------
 const PFAND_C = 200;                 // 2,00 € Pfand in Cent
 function eur(c){                      // Cent -> "1234,50 €"
   c = Math.round(c);
@@ -756,12 +730,12 @@ function handleReportUrl(){
   showReport(p); return true;
 }
 
-if(handleReportUrl()){ /* Nur die empfangene Statistik zeigen – keine App/Vereinswahl */ }
+if(handleReportUrl()){ /* Nur die empfangene Statistik zeigen */ }
 else {
 
-// ===== Vereins-Auswahl (Code-geschützt) ====================================
+// ===== SCL-Kasse (startet direkt, ohne Code-Abfrage) =======================
 const CLUBS = {
-  scl: { name:'SCL', code:'1610', logo:'scl-emblem.png', menu:[
+  scl: { name:'SCL', logo:'scl-emblem.png', menu:[
     {id:'schlipf',    name:'Schlipfkrapfen',          price:9.00, pfand:false, cat:'speisen'},
     {id:'verhackert', name:'Verhackertes Brot',       price:4.50, pfand:false, cat:'speisen'},
     {id:'bier30',   name:'Bier/Radler 0,3 l',        price:3.50, pfand:true,  cat:'getraenke'},
@@ -778,31 +752,12 @@ const CLUBS = {
     {id:'schnaps',  name:'Schifahrer 2cl',           price:2.50, pfand:false, cat:'getraenke'}
   ]}
 };
-let CLUB = (function(){
-  try{
-    const c = localStorage.getItem('kassa_club');
-    if(c && CLUBS[c]) return c;
-    if(c){ try{ localStorage.removeItem('kassa_club'); }catch(e){} }   // z. B. alter FSGL-Eintrag
-    return null;
-  }catch(e){ return null; }
-})();
-
-if(!CLUB){
-  // Auswahl-Bildschirm: SCL + Code eingeben
-  const ov = document.getElementById('picker');
-  if(ov){
-    ov.classList.add('open');
-    ov.querySelectorAll('[data-club]').forEach(btn=> btn.addEventListener('click', ()=>{
-      const c = btn.dataset.club;
-      const code = prompt(CLUBS[c].name + ' – Code eingeben:');
-      if(code===null) return;
-      if(String(code).trim() !== CLUBS[c].code){ alert('Falscher Code.'); return; }
-      try{ localStorage.setItem('kassa_club', c); }catch(e){}
-      location.reload();
-    }));
-  }
-}
-else {
+const CLUB = 'scl';
+try{
+  const prev = localStorage.getItem('kassa_club');
+  if(prev && prev !== 'scl') localStorage.removeItem('kassa_club');  // alter FSGL-Eintrag o. Ä.
+  localStorage.setItem('kassa_club', 'scl');
+}catch(e){}
 
 const CLUBCFG = CLUBS[CLUB];
 (function(){                                    // Event-Logo in den Kopf (Name folgt nach applyClubName)
@@ -1826,7 +1781,6 @@ try{ window.KASSA = { CLUB, CLUBCFG, byId, eur, centsFromInput, b64urlEncode, b6
 
 render();
 
-}   // Ende: Verein gewählt
 }   // Ende: kein empfangener QR-Bericht
 </script>
 </body>

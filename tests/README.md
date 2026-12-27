@@ -33,7 +33,8 @@ Das Skript findet Playwright automatisch (lokal oder global).
 | Tagesstatistik & PIN | falscher/richtiger PIN, „Verkäufe“ = Vorgänge (nicht Artikel) |
 | Becher noch draußen | wird nie negativ angezeigt |
 | Tag abschließen | archivieren, Wechselgeld übernehmen, Gesamt bleibt |
-| SCL-only | kein FSGL, alter `kassa_club=fsgl` fällt auf die SCL-Anmeldung zurück |
+| Start ohne Code | `kassa.html` öffnet direkt die SCL-Kasse; `1610` nur bei Tagessumme |
+| SCL-only | kein FSGL, alter `kassa_club=fsgl` startet trotzdem SCL und behält `_scl`-Daten |
 | Speichern & Wiederherstellen | offene Bestellung nach Neuladen |
 | Beschädigte Daten | kaputtes JSON / falsche Strukturen -> kein Absturz |
 | QR Encode/Decode & Bericht | Roundtrip inkl. Umlauten, PNG-Bericht ohne Vereinswahl |
