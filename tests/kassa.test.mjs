@@ -10,6 +10,7 @@
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
+import fs from 'fs';
 
 const require = createRequire(import.meta.url);
 // Playwright aus lokaler oder globaler Installation laden
@@ -70,7 +71,7 @@ const resetState = page => page.evaluate(() => {
   // ================= 1. Cent-Konvertierung & Euro-Format ==================
   {
     group('Cent-Konvertierung & Euro-Format');
-    const { ctx, page } = await freshPage(browser, 'fsgl');
+    const { ctx, page } = await freshPage(browser, 'scl');
     const r = await page.evaluate(() => {
       const K = window.KASSA;
       const ci = s => { const v = K.centsFromInput(s); return Number.isNaN(v) ? 'NaN' : v; };
@@ -100,24 +101,24 @@ const resetState = page => page.evaluate(() => {
     await ctx.close();
   }
 
-  // ================= 2. Warenkorb, Pfand, Summen (FSGL) ===================
+  // ================= 2. Warenkorb, Pfand, Summen (SCL) ====================
   {
-    group('Warenkorb / Pfand / Summen (FSGL)');
-    const { ctx, page } = await freshPage(browser, 'fsgl');
+    group('Warenkorb / Pfand / Summen (SCL)');
+    const { ctx, page } = await freshPage(browser, 'scl');
     const t = await page.evaluate(() => {
       const K = window.KASSA, out = {};
       const set = c => { K.cart = c; };
-      set({ b50: 2 });               out.zweiBier = K.totals();             // 2×4,50 + 2×2 Pfand
-      set({ chilli: 1 });            out.chilliNurWare = K.totals();        // Speise ohne Pfand
-      set({ chilli: 1, b50: 1 });    out.gemischt = K.totals();
-      set({ b50: 1000 });            out.gross = K.totals();               // sehr große Menge
-      set({ b50: 2 }); K.pfandBack = 1; out.mitRetour = K.totals();       // 1 Becher zurück
+      set({ bier50: 2 });               out.zweiBier = K.totals();             // 2×4,50 + 2×2 Pfand
+      set({ schlipf: 1 });            out.schlipfNurWare = K.totals();        // Speise ohne Pfand
+      set({ schlipf: 1, bier50: 1 });    out.gemischt = K.totals();
+      set({ bier50: 1000 });            out.gross = K.totals();               // sehr große Menge
+      set({ bier50: 2 }); K.pfandBack = 1; out.mitRetour = K.totals();       // 1 Becher zurück
       K.pfandBack = 0;
       return out;
     });
     eq(t.zweiBier, { wareC: 900, pfandC: 400, totalC: 1300 }, '2× Bier 0,5 = 13,00 €');
-    eq(t.chilliNurWare, { wareC: 850, pfandC: 0, totalC: 850 }, 'Chilli ohne Pfand');
-    eq(t.gemischt, { wareC: 1300, pfandC: 200, totalC: 1500 }, 'Speise+Getränk');
+    eq(t.schlipfNurWare, { wareC: 900, pfandC: 0, totalC: 900 }, 'Schlipfkrapfen ohne Pfand');
+    eq(t.gemischt, { wareC: 1350, pfandC: 200, totalC: 1550 }, 'Speise+Getränk');
     eq(t.gross, { wareC: 450000, pfandC: 200000, totalC: 650000 }, '1000× Bier exakt');
     eq(t.mitRetour, { wareC: 900, pfandC: 200, totalC: 1100 }, '2× Bier − 1 Becher retour');
     await ctx.close();
@@ -150,25 +151,25 @@ const resetState = page => page.evaluate(() => {
   // ================= 4. Verkauf buchen + Doppelklick-Schutz ================
   {
     group('Verkauf buchen / Doppelklick-Schutz / zu wenig gegeben');
-    const { ctx, page, dlg } = await freshPage(browser, 'fsgl');
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
     await resetState(page);
     // (a) leere Bestellung bucht nicht
     let s = await page.evaluate(() => { document.getElementById('btnNew').click(); return window.KASSA.day.count; });
     eq(s, 0, 'leere Bestellung wird nicht gebucht');
     // (b) normaler Verkauf bucht genau 1×
     s = await page.evaluate(() => {
-      const K = window.KASSA; K.cart = { b50: 2 }; K.render();
+      const K = window.KASSA; K.cart = { bier50: 2 }; K.render();
       document.getElementById('btnNew').click();
       return { count: K.day.count, ware: K.day.ware, pfandOut: K.day.pfandOut, items: K.day.items, cartLeer: Object.keys(K.cart).length };
     });
     eq(s.count, 1, 'ein Verkauf gebucht');
     eq(s.ware, 900, 'Ware 9,00 € gebucht');
     eq(s.pfandOut, 400, 'Pfand 4,00 € gebucht');
-    eq(s.items, { b50: 2 }, 'Artikelmenge gebucht');
+    eq(s.items, { bier50: 2 }, 'Artikelmenge gebucht');
     eq(s.cartLeer, 0, 'Warenkorb nach Buchung leer');
     // (c) Doppelklick bucht nur 1×
     s = await page.evaluate(() => {
-      const K = window.KASSA; K.cart = { b30: 1 }; K.render();
+      const K = window.KASSA; K.cart = { bier30: 1 }; K.render();
       const b = document.getElementById('btnNew'); b.click(); b.click(); b.click();
       return K.day.count;
     });
@@ -176,7 +177,7 @@ const resetState = page => page.evaluate(() => {
     // (d) zu wenig gegeben -> Warnung, keine Buchung
     dlg.messages.length = 0;
     s = await page.evaluate(async () => {
-      const K = window.KASSA; K.cart = { b50: 1 }; K.render();            // 6,50 €
+      const K = window.KASSA; K.cart = { bier50: 1 }; K.render();            // 6,50 €
       document.getElementById('given').value = '5';
       document.getElementById('given').dispatchEvent(new Event('input'));
       document.getElementById('btnNew').click();
@@ -199,10 +200,10 @@ const resetState = page => page.evaluate(() => {
   // ================= 5. Rückgeld =========================================
   {
     group('Rückgeld / Gegeben');
-    const { ctx, page } = await freshPage(browser, 'fsgl');
+    const { ctx, page } = await freshPage(browser, 'scl');
     await resetState(page);
     const rd = await page.evaluate(() => {
-      const K = window.KASSA; K.cart = { b50: 2 }; K.render();  // 13,00
+      const K = window.KASSA; K.cart = { bier50: 2 }; K.render();  // 13,00
       const g = document.getElementById('given'), out = document.getElementById('retOut');
       const setGiven = v => { g.value = v; g.dispatchEvent(new Event('input')); return out.textContent.replace(/\s+/g, ' ').trim(); };
       return { genug: setGiven('20'), knapp: setGiven('10'), exakt: setGiven('13'), leer: setGiven(''), negativ: setGiven('-5') };
@@ -218,10 +219,10 @@ const resetState = page => page.evaluate(() => {
   // ================= 6. Quick-Cash-Tasten (aufaddieren, C) ================
   {
     group('Schnelltasten Gegeben (1,2,5,10,20,50,100 & C)');
-    const { ctx, page } = await freshPage(browser, 'fsgl');
+    const { ctx, page } = await freshPage(browser, 'scl');
     await resetState(page);
     const r = await page.evaluate(() => {
-      const K = window.KASSA; K.cart = { b50: 1 }; K.render();
+      const K = window.KASSA; K.cart = { bier50: 1 }; K.render();
       const g = document.getElementById('given');
       const tap = v => document.querySelector(`.quickcash [data-cash="${v}"]`).click();
       g.value = ''; g.dispatchEvent(new Event('input'));
@@ -238,42 +239,46 @@ const resetState = page => page.evaluate(() => {
   // ================= 7. Tagesstatistik / PIN / Verkäufe-Semantik ==========
   {
     group('Tagesstatistik, PIN & Verkäufe-Bedeutung');
-    const { ctx, page, dlg } = await freshPage(browser, 'fsgl');
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
     await resetState(page);
     // 2 Kassenvorgänge mit zusammen 3 Artikeln
     await page.evaluate(() => {
       const K = window.KASSA;
-      K.cart = { b50: 2 }; document.getElementById('btnNew').click();  // 1 Vorgang, 2 Artikel
-      K.cart = { chilli: 1 }; document.getElementById('btnNew').click(); // 1 Vorgang, 1 Artikel
+      K.cart = { bier50: 2 }; document.getElementById('btnNew').click();  // 1 Vorgang, 2 Artikel
+      K.cart = { schlipf: 1 }; document.getElementById('btnNew').click(); // 1 Vorgang, 1 Artikel
     });
     // falscher PIN
     dlg.prompt = '0000'; dlg.messages.length = 0;
     await page.click('#btnTag');
     ok(dlg.messages.some(m => /Falscher PIN/i.test(m)), 'falscher PIN wird abgelehnt');
     ok(!(await page.evaluate(() => document.getElementById('modal').classList.contains('open'))), 'Modal bleibt bei falschem PIN zu');
-    // richtiger PIN
-    dlg.prompt = '1234';
+    // alter Standard-PIN 1234 gilt nicht mehr
+    dlg.prompt = '1234'; dlg.messages.length = 0;
+    await page.click('#btnTag');
+    ok(dlg.messages.some(m => /Falscher PIN/i.test(m)), 'alter PIN 1234 wird abgelehnt');
+    // richtiger PIN mit Leerzeichen (Handy-Tastatur)
+    dlg.prompt = ' 1610 ';
     await page.click('#btnTag');
     const st = await page.evaluate(() => ({
       open: document.getElementById('modal').classList.contains('open'),
       count: document.getElementById('dCount').textContent,
       ware: document.getElementById('dWare').textContent
     }));
-    ok(st.open, 'richtiger PIN öffnet Auswertung');
+    ok(st.open, 'richtiger PIN 1610 (auch mit Leerzeichen) öffnet Auswertung');
     eq(st.count, '2', '"Verkäufe" = 2 Vorgänge (nicht 3 Artikel)');
-    eq(st.ware.replace(/\s/g, ''), '17,50€', 'Umsatz Ware 17,50 € (2×4,50 + 8,50)');
+    eq(st.ware.replace(/\s/g, ''), '18,00€', 'Umsatz Ware 18,00 € (2×4,50 + 9,00)');
     await ctx.close();
   }
 
   // ================= 8. Becher noch draußen darf nicht negativ sein =======
   {
     group('"Becher noch draußen" nicht negativ');
-    const { ctx, page, dlg } = await freshPage(browser, 'fsgl');
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
     await resetState(page);
-    dlg.prompt = '1234';
+    dlg.prompt = '1610';
     const cups = await page.evaluate(() => {
       const K = window.KASSA;
-      K.day = Object.assign(K.leer(), { ware: 450, pfandOut: 200, pfandBack: 600, count: 1, items: { b50: 1 } });
+      K.day = Object.assign(K.leer(), { ware: 450, pfandOut: 200, pfandBack: 600, count: 1, items: { bier50: 1 } });
       K.saveDay(); K.showDay();
       return document.getElementById('dCups').textContent;
     });
@@ -284,13 +289,13 @@ const resetState = page => page.evaluate(() => {
   // ================= 9. Tag abschließen ===================================
   {
     group('Tag abschließen');
-    const { ctx, page, dlg } = await freshPage(browser, 'fsgl');
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
     await resetState(page);
-    dlg.confirm = true; dlg.prompt = '1234';
+    dlg.confirm = true; dlg.prompt = '1610';
     const r = await page.evaluate(() => {
       const K = window.KASSA;
       K.day.startCash = 10000;                                   // 100 € Wechselgeld
-      K.cart = { b50: 1 }; document.getElementById('btnNew').click();
+      K.cart = { bier50: 1 }; document.getElementById('btnNew').click();
       document.getElementById('btnCloseDay').click();            // archivieren
       return { arch: K.archive.length, count: K.day.count, start: K.day.startCash, gesamtCount: K.gesamt().count };
     });
@@ -301,38 +306,49 @@ const resetState = page => page.evaluate(() => {
     await ctx.close();
   }
 
-  // ================= 10. Vereinstrennung (namespaced localStorage) ========
+  // ================= 10. Alter FSGL-Eintrag fällt sauber auf Login zurück =
   {
-    group('Datentrennung FSGL / SCL');
-    const { ctx, page, dlg } = await freshPage(browser, 'fsgl');
+    group('Alter FSGL-localStorage fällt auf SCL-Login zurück');
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
     dlg.confirm = true;
     await resetState(page);
-    await page.evaluate(() => { const K = window.KASSA; K.cart = { b50: 3 }; document.getElementById('btnNew').click(); });
-    // zu SCL wechseln
-    await page.evaluate(() => localStorage.setItem('kassa_club', 'scl'));
-    await page.reload(); await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
-    await resetState(page);
-    const scl = await page.evaluate(() => { const K = window.KASSA; K.cart = { bier50: 1 }; document.getElementById('btnNew').click(); return K.gesamt().count; });
-    eq(scl, 1, 'SCL hat eigene, getrennte Zahlen');
-    // zurück zu FSGL – Daten müssen unverändert sein
+    await page.evaluate(() => { const K = window.KASSA; K.cart = { bier50: 3 }; document.getElementById('btnNew').click(); });
     await page.evaluate(() => localStorage.setItem('kassa_club', 'fsgl'));
-    await page.reload(); await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
-    const fsgl = await page.evaluate(() => ({ g: window.KASSA.gesamt(), name: window.KASSA.CLUBCFG.name }));
-    eq(fsgl.name, 'FSGL', 'zurück bei FSGL');
-    eq(fsgl.g.ware, 1350, 'FSGL-Daten unverändert (3× Bier = 13,50 €)');
-    eq(fsgl.g.count, 1, 'FSGL-Verkäufe unverändert');
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('picker').classList.contains('open'));
+    const stale = await page.evaluate(() => ({
+      picker: document.getElementById('picker').classList.contains('open'),
+      club: localStorage.getItem('kassa_club'),
+      fsglBtn: !!document.querySelector('.pclubs [data-club="fsgl"]'),
+      sclBtn: !!document.querySelector('.pclubs [data-club="scl"]'),
+      kassa: !!window.KASSA,
+      errorsHint: document.body.innerText
+    }));
+    ok(stale.picker, 'alter FSGL-Eintrag zeigt die SCL-Anmeldung');
+    eq(stale.club, null, 'alter FSGL-Eintrag wird aus localStorage entfernt');
+    eq(stale.fsglBtn, false, 'kein FSGL-Knopf auf der Anmeldung');
+    ok(stale.sclBtn, 'SCL-Knopf bleibt sichtbar');
+    eq(stale.kassa, false, 'ohne gültigen Verein startet die Kasse nicht');
+    ok(!/FSGL/.test(stale.errorsHint), 'Anmeldung erwähnt FSGL nicht');
+    dlg.prompt = '1610';
+    await page.click('.pclubs [data-club="scl"]');
+    await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
+    const back = await page.evaluate(() => ({ name: window.KASSA.CLUBCFG.name, ware: window.KASSA.gesamt().ware, count: window.KASSA.gesamt().count }));
+    eq(back.name, 'SCL', 'nach Code wieder SCL');
+    eq(back.ware, 1350, 'SCL-Daten bleiben erhalten (3× Bier = 13,50 €)');
+    eq(back.count, 1, 'SCL-Verkäufe bleiben erhalten');
     await ctx.close();
   }
 
   // ================= 11. Speichern & Wiederherstellen (Reload) ============
   {
     group('Warenkorb nach Neuladen wiederherstellen');
-    const { ctx, page } = await freshPage(browser, 'fsgl');
+    const { ctx, page } = await freshPage(browser, 'scl');
     await resetState(page);
-    await page.evaluate(() => { const K = window.KASSA; K.cart = { b50: 2, chilli: 1 }; K.pfandBack = 1; K.render(); });
+    await page.evaluate(() => { const K = window.KASSA; K.cart = { bier50: 2, schlipf: 1 }; K.pfandBack = 1; K.render(); });
     await page.reload(); await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
     const r = await page.evaluate(() => ({ cart: window.KASSA.cart, pb: window.KASSA.pfandBack }));
-    eq(r.cart, { b50: 2, chilli: 1 }, 'offener Warenkorb nach Reload wiederhergestellt');
+    eq(r.cart, { bier50: 2, schlipf: 1 }, 'offener Warenkorb nach Reload wiederhergestellt');
     eq(r.pb, 1, 'Becher-Retour nach Reload wiederhergestellt');
     await ctx.close();
   }
@@ -347,11 +363,11 @@ const resetState = page => page.evaluate(() => {
     attachDialogs(page);
     await page.goto(FILE);
     await page.evaluate(() => {
-      localStorage.setItem('kassa_club', 'fsgl');
-      localStorage.setItem('kassa2_fsgl', '{ kaputt');
-      localStorage.setItem('kassa_tag2_fsgl', '"nicht-objekt"');
-      localStorage.setItem('kassa_fest2_fsgl', '{"nicht":"array"}');
-      localStorage.setItem('kassa_cnt_fsgl', '[1,2,3]');
+      localStorage.setItem('kassa_club', 'scl');
+      localStorage.setItem('kassa2_scl', '{ kaputt');
+      localStorage.setItem('kassa_tag2_scl', '"nicht-objekt"');
+      localStorage.setItem('kassa_fest2_scl', '{"nicht":"array"}');
+      localStorage.setItem('kassa_cnt_scl', '[1,2,3]');
     });
     await page.reload();
     await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
@@ -366,7 +382,7 @@ const resetState = page => page.evaluate(() => {
   // ================= 13. QR Encode/Decode + Bericht-Anzeige ===============
   {
     group('QR Encode/Decode & Bericht');
-    const { ctx, page } = await freshPage(browser, 'fsgl');
+    const { ctx, page } = await freshPage(browser, 'scl');
     const rt = await page.evaluate(() => {
       const K = window.KASSA;
       const obj = { v: 2, club: 'SCL', t: '30.07.2026', w: 12345, po: 200, pb: 0, c: 7, it: [{ n: 'Prosecco Öäü ß €', q: 3 }], days: [{ s: 'x', cash: 12545, n: 7 }] };
@@ -416,20 +432,20 @@ const resetState = page => page.evaluate(() => {
   // ================= 15. Long-Press = +5, kein Extra +1 ===================
   {
     group('Lange drücken = +5 (kein zusätzliches +1)');
-    const { ctx, page } = await freshPage(browser, 'fsgl');
+    const { ctx, page } = await freshPage(browser, 'scl');
     await resetState(page);
-    const btn = await page.$('button.item[data-id="b50"]');
+    const btn = await page.$('button.item[data-id="bier50"]');
     const box = await btn.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.waitForTimeout(680);           // > 550 ms -> Langdruck
     await page.mouse.up();
-    let five = await page.evaluate(() => window.KASSA.cart.b50 || 0);
+    let five = await page.evaluate(() => window.KASSA.cart.bier50 || 0);
     eq(five, 5, 'Langdruck bucht genau +5');
     // schnelles 3× Tippen = +3
     await resetState(page);
     await btn.click(); await btn.click(); await btn.click();
-    const three = await page.evaluate(() => window.KASSA.cart.b50 || 0);
+    const three = await page.evaluate(() => window.KASSA.cart.bier50 || 0);
     eq(three, 3, 'schnelles 3× Tippen = +3 (kein Doppelzählen)');
     await ctx.close();
   }
@@ -437,47 +453,61 @@ const resetState = page => page.evaluate(() => {
   // ================= 16. Artikel im Warenkorb +/- und entfernen ===========
   {
     group('Bestellliste +/- und Entfernen bei 0');
-    const { ctx, page } = await freshPage(browser, 'fsgl');
+    const { ctx, page } = await freshPage(browser, 'scl');
     await resetState(page);
     const r = await page.evaluate(() => {
-      const K = window.KASSA; K.cart = { b50: 1 }; K.render();
-      document.querySelector('#order [data-a="b50"]').click();  // +1 -> 2
-      document.querySelector('#order [data-a="b50"]').click();  // +1 -> 3
-      const nach3 = K.cart.b50;
-      document.querySelector('#order [data-d="b50"]').click();  // -1 -> 2
-      const nach2 = K.cart.b50;
+      const K = window.KASSA; K.cart = { bier50: 1 }; K.render();
+      document.querySelector('#order [data-a="bier50"]').click();  // +1 -> 2
+      document.querySelector('#order [data-a="bier50"]').click();  // +1 -> 3
+      const nach3 = K.cart.bier50;
+      document.querySelector('#order [data-d="bier50"]').click();  // -1 -> 2
+      const nach2 = K.cart.bier50;
       // bis 0 -> Artikel verschwindet
-      document.querySelector('#order [data-d="b50"]').click();
-      document.querySelector('#order [data-d="b50"]').click();
-      return { nach3, nach2, weg: (K.cart.b50 === undefined), empty: document.querySelector('#order .empty') !== null };
+      document.querySelector('#order [data-d="bier50"]').click();
+      document.querySelector('#order [data-d="bier50"]').click();
+      return { nach3, nach2, weg: (K.cart.bier50 === undefined), empty: document.querySelector('#order .empty') !== null };
     });
     eq(r.nach3, 3, '+ in der Liste erhöht'); eq(r.nach2, 2, '− in der Liste verringert');
     ok(r.weg, 'Artikel bei Menge 0 entfernt'); ok(r.empty, 'leere Bestellung zeigt Hinweis');
     await ctx.close();
   }
 
-  // ================= 17. Vereinswahl: Code-Prüfung ========================
+  // ================= 17. SCL-Anmeldung: Code-Prüfung ======================
   {
-    group('Vereinswahl mit richtigem/falschem Code');
-    // falscher Code -> kein Verein gespeichert
+    group('SCL-Anmeldung mit richtigem/falschem Code');
     let { ctx, page, dlg } = await freshPage(browser, null);
+    const ui = await page.evaluate(() => ({
+      fsglBtn: !!document.querySelector('.pclubs [data-club="fsgl"]'),
+      sclBtn: !!document.querySelector('.pclubs [data-club="scl"]'),
+      text: document.getElementById('picker').innerText
+    }));
+    eq(ui.fsglBtn, false, 'Anmeldung ohne FSGL-Knopf');
+    ok(ui.sclBtn, 'Anmeldung zeigt SCL');
+    ok(!/FSGL/.test(ui.text), 'Anmeldung erwähnt FSGL nicht');
     dlg.prompt = '0000';
-    await page.click('.pclubs [data-club="fsgl"]');
+    await page.click('.pclubs [data-club="scl"]');
     let saved = await page.evaluate(() => localStorage.getItem('kassa_club'));
     eq(saved, null, 'falscher Code speichert keinen Verein');
     ok(dlg.messages.some(m => /Falscher Code/i.test(m)), 'Meldung "Falscher Code"');
-    // Abbrechen -> nichts
+    dlg.prompt = '1989'; dlg.messages.length = 0;
+    await page.click('.pclubs [data-club="scl"]');
+    saved = await page.evaluate(() => localStorage.getItem('kassa_club'));
+    eq(saved, null, 'alter Code 1989 speichert keinen Verein');
     dlg.cancel = true;
-    await page.click('.pclubs [data-club="fsgl"]');
+    await page.click('.pclubs [data-club="scl"]');
     saved = await page.evaluate(() => localStorage.getItem('kassa_club'));
     eq(saved, null, 'Abbrechen speichert keinen Verein');
-    // richtiger Code -> gespeichert (SCL 1610)
-    dlg.cancel = false; dlg.prompt = '1610';
+    dlg.cancel = false; dlg.prompt = ' 1610 ';
     await page.click('.pclubs [data-club="scl"]');
     await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
-    const cfg = await page.evaluate(() => ({ club: localStorage.getItem('kassa_club'), name: window.KASSA.CLUBCFG.name }));
-    eq(cfg.club, 'scl', 'richtiger Code speichert Verein');
+    const cfg = await page.evaluate(() => ({
+      club: localStorage.getItem('kassa_club'),
+      name: window.KASSA.CLUBCFG.name,
+      code: window.KASSA.CLUBCFG.code
+    }));
+    eq(cfg.club, 'scl', 'richtiger Code 1610 (mit Leerzeichen) speichert SCL');
     eq(cfg.name, 'SCL', 'SCL geladen');
+    eq(cfg.code, '1610', 'SCL-Code ist 1610');
     await ctx.close();
   }
 
@@ -497,7 +527,7 @@ const resetState = page => page.evaluate(() => {
     await t2.ctx.close();
     // Haupt-Tablet
     const main = await freshPage(browser, 'scl');
-    main.dlg.prompt = '1234';
+    main.dlg.prompt = '1610';
     const res = await main.page.evaluate(hash => {
       const K = window.KASSA; K.cart = { bier50: 1 }; document.getElementById('btnNew').click(); // 6,50
       location.hash = hash.slice(1);
@@ -531,10 +561,10 @@ const resetState = page => page.evaluate(() => {
   // ================= 19. QR erzeugen + Fallback auf PNG ===================
   {
     group('QR-Statistik erzeugen & Fallback');
-    const { ctx, page, dlg } = await freshPage(browser, 'fsgl');
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
     await resetState(page);
-    dlg.prompt = '1234';
-    await page.evaluate(() => { const K = window.KASSA; K.cart = { b50: 3 }; document.getElementById('btnNew').click(); });
+    dlg.prompt = '1610';
+    await page.evaluate(() => { const K = window.KASSA; K.cart = { bier50: 3 }; document.getElementById('btnNew').click(); });
     // normaler QR
     await page.click('#btnTag');
     await page.click('#btnSend');
@@ -559,13 +589,13 @@ const resetState = page => page.evaluate(() => {
   // ================= 20. Speicherfehler wird sichtbar gewarnt =============
   {
     group('Speicherfehler -> sichtbare Warnung (nicht still ignoriert)');
-    const { ctx, page, dlg } = await freshPage(browser, 'fsgl');
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
     await resetState(page);
     dlg.messages.length = 0;
     const warned = await page.evaluate(() => {
       // Speichern scheitern lassen (Prototyp-Methode ersetzen -> simuliert vollen Speicher)
       Storage.prototype.setItem = function () { throw new Error('QuotaExceeded'); };
-      const K = window.KASSA; K.cart = { b50: 1 }; K.render();  // render -> save -> store -> Fehler
+      const K = window.KASSA; K.cart = { bier50: 1 }; K.render();  // render -> save -> store -> Fehler
       return true;
     });
     ok(warned, 'Render mit fehlgeschlagenem Speichern stürzt nicht ab');
@@ -576,8 +606,8 @@ const resetState = page => page.evaluate(() => {
   // ================= 21. Editor: Karte & Namen bearbeiten =================
   {
     group('Editor – Artikel/Preise/Vereinsname bearbeiten');
-    const { ctx, page, dlg } = await freshPage(browser, 'fsgl');
-    dlg.confirm = true; dlg.prompt = '1234';
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
+    dlg.confirm = true; dlg.prompt = '1610';
     await page.evaluate(() => { window.KASSA.resetMenu(); window.KASSA.rebuildCard(); });
 
     // (a) Neues Getränk hinzufügen
@@ -606,7 +636,7 @@ const resetState = page => page.evaluate(() => {
     // (b) Preis eines bestehenden Artikels ändern
     r = await page.evaluate(() => {
       document.getElementById('btnEdit').click();
-      const row = document.querySelector('#edSpeisen .edrow');            // erste Speise (Chilli)
+      const row = document.querySelector('#edSpeisen .edrow');            // erste Speise (Schlipfkrapfen)
       const id = row.dataset.id;
       row.querySelector('.ed-price').value = '10';
       document.getElementById('edSave').click();
@@ -631,23 +661,23 @@ const resetState = page => page.evaluate(() => {
   // ================= 22. Editor: Löschen, Historie, Reset, Persistenz =====
   {
     group('Editor – Löschen/Historie/Reset/Persistenz');
-    const { ctx, page, dlg } = await freshPage(browser, 'fsgl');
-    dlg.confirm = true; dlg.prompt = '1234';
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
+    dlg.confirm = true; dlg.prompt = '1610';
     await page.evaluate(() => { window.KASSA.resetMenu(); window.KASSA.rebuildCard(); window.KASSA.day = window.KASSA.leer(); window.KASSA.archive = []; });
 
     // Artikel verkaufen, dann löschen -> Historie zeigt den Namen weiter
     const r = await page.evaluate(() => {
       const K = window.KASSA;
-      const bl = K.MENU.find(m => m.id === 'bl');          // Berliner Luft
+      const bl = K.MENU.find(m => m.id === 'prosecco');          // Prosecco
       const soldName = bl.name;
-      K.cart = { bl: 2 }; document.getElementById('btnNew').click();   // verkauft
+      K.cart = { prosecco: 2 }; document.getElementById('btnNew').click();   // verkauft
       // löschen
       document.getElementById('btnEdit').click();
-      const row = document.querySelector('#edGetraenke .edrow[data-id="bl"]');
+      const row = document.querySelector('#edGetraenke .edrow[data-id="prosecco"]');
       row.querySelector('.ed-del').click();
       document.getElementById('edSave').click();
-      const stillInMenu = !!K.byId('bl');
-      const histName = K.itemName('bl');
+      const stillInMenu = !!K.byId('prosecco');
+      const histName = K.itemName('prosecco');
       // Statistik zeigt den gelöschten Artikel noch
       K.showDay();
       const inStats = Array.from(document.querySelectorAll('#dItems .ir span'))
@@ -663,9 +693,9 @@ const resetState = page => page.evaluate(() => {
       document.getElementById('btnEdit').click();
       document.getElementById('edReset').click();     // confirm -> accept
       document.getElementById('edCancel').click();
-      return { len: window.KASSA.MENU.length, hasBl: !!window.KASSA.byId('bl') };
+      return { len: window.KASSA.MENU.length, hasBl: !!window.KASSA.byId('prosecco') };
     });
-    eq(rr.len, 18, 'Reset stellt FSGL-Standard (18 Artikel) wieder her');
+    eq(rr.len, 14, 'Reset stellt SCL-Standard (14 Artikel) wieder her');
     ok(rr.hasBl, 'Standard-Artikel nach Reset wieder da');
 
     // Persistenz: Custom-Karte übersteht Neuladen
@@ -688,8 +718,8 @@ const resetState = page => page.evaluate(() => {
   // ================= 23. Sicherheit: Artikelname wird escaped (kein XSS) ==
   {
     group('Sicherheit – Artikelname wird escaped');
-    const { ctx, page, dlg } = await freshPage(browser, 'fsgl');
-    dlg.confirm = true; dlg.prompt = '1234';
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
+    dlg.confirm = true; dlg.prompt = '1610';
     await page.evaluate(() => { window.KASSA.resetMenu(); window.KASSA.rebuildCard(); });
     const r = await page.evaluate(() => {
       document.getElementById('btnEdit').click();
@@ -714,8 +744,8 @@ const resetState = page => page.evaluate(() => {
   // ================= 24. Veranstaltungsname (Standard, custom, QR, Dateiname)
   {
     group('Veranstaltungsname – Standard, Custom, QR, Dateiname');
-    const { ctx, page, dlg } = await freshPage(browser, 'fsgl');
-    dlg.confirm = true; dlg.prompt = '1234';
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
+    dlg.confirm = true; dlg.prompt = '1610';
     const def = await page.evaluate(() => ({
       name: window.KASSA.eventName(),
       header: document.getElementById('eventName').textContent,
@@ -723,7 +753,7 @@ const resetState = page => page.evaluate(() => {
       file: window.KASSA.reportDownloadName({}),
       payloadEv: window.KASSA.statsPayload().ev,
       fallback: window.KASSA.payloadEventName({ v:2 }),
-      fallbackFile: window.KASSA.reportDownloadName({ v:2, club:'FSGL' }),
+      fallbackFile: window.KASSA.reportDownloadName({ v:2, club:'SCL' }),
       testinfo: document.querySelector('.testinfo').textContent
     }));
     eq(def.name, 'Dreikönigsmarkt Lienz', 'Standard-Veranstaltungsname');
@@ -743,7 +773,7 @@ const resetState = page => page.evaluate(() => {
       return {
         name: window.KASSA.eventName(),
         header: document.getElementById('eventName').textContent,
-        stored: JSON.parse(localStorage.getItem('kassa_ename_fsgl')),
+        stored: JSON.parse(localStorage.getItem('kassa_ename_scl')),
         payloadEv: window.KASSA.statsPayload().ev,
         file: window.KASSA.reportDownloadName(window.KASSA.statsPayload()),
         slug: window.KASSA.eventSlug('Adventmarkt Lienz')
@@ -751,7 +781,7 @@ const resetState = page => page.evaluate(() => {
     });
     eq(custom.name, 'Adventmarkt Lienz', 'eigener Veranstaltungsname gespeichert');
     eq(custom.header, 'Adventmarkt Lienz', 'Kopfzeile zeigt eigenen Namen');
-    eq(custom.stored, 'Adventmarkt Lienz', 'localStorage kassa_ename_fsgl');
+    eq(custom.stored, 'Adventmarkt Lienz', 'localStorage kassa_ename_scl');
     eq(custom.payloadEv, 'Adventmarkt Lienz', 'QR-Payload nutzt eigenen Namen');
     eq(custom.file, 'adventmarkt-lienz-statistik.png', 'Dateiname aus eigenem Namen');
     eq(custom.slug, 'adventmarkt-lienz', 'Slug aus eigenem Namen');
@@ -761,7 +791,7 @@ const resetState = page => page.evaluate(() => {
   // ================= 25. Eigenes Logo speichern / zurücksetzen =============
   {
     group('Logo – Standard, Custom, Reset, Vereinstrennung');
-    const { ctx, page } = await freshPage(browser, 'fsgl');
+    const { ctx, page } = await freshPage(browser, 'scl');
     const tiny = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
     const a = await page.evaluate((logo) => {
       const K = window.KASSA;
@@ -770,7 +800,7 @@ const resetState = page => page.evaluate(() => {
       return {
         def,
         custom: K.eventLogoSrc(),
-        stored: JSON.parse(localStorage.getItem('kassa_logo_fsgl')),
+        stored: JSON.parse(localStorage.getItem('kassa_logo_scl')),
         header: document.querySelector('header .logo').getAttribute('src'),
         radius: getComputedStyle(document.querySelector('header .logo')).borderRadius,
         shadow: getComputedStyle(document.querySelector('header .logo')).boxShadow
@@ -787,7 +817,7 @@ const resetState = page => page.evaluate(() => {
       window.KASSA.resetEventLogo();
       return {
         src: window.KASSA.eventLogoSrc(),
-        stored: localStorage.getItem('kassa_logo_fsgl'),
+        stored: localStorage.getItem('kassa_logo_scl'),
         header: document.querySelector('header .logo').getAttribute('src')
       };
     });
@@ -795,19 +825,21 @@ const resetState = page => page.evaluate(() => {
     eq(rst.stored, null, 'Reset löscht gespeichertes Logo');
     eq(rst.header, 'dreikoenigsmarkt-logo.png', 'Kopfzeile nach Reset wieder Standardlogo');
 
-    await page.evaluate((logo) => window.KASSA.saveEventLogo(logo), tiny);
-    await page.evaluate(() => localStorage.setItem('kassa_club', 'scl'));
+    await page.evaluate((logo) => {
+      window.KASSA.saveEventLogo(logo);
+      localStorage.setItem('kassa_logo_fsgl', JSON.stringify(logo));
+    }, tiny);
     await page.reload(); await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
-    const scl = await page.evaluate(() => ({ src: window.KASSA.eventLogoSrc(), stored: localStorage.getItem('kassa_logo_scl') }));
-    eq(scl.src, 'dreikoenigsmarkt-logo.png', 'SCL hat eigenes (Standard-)Logo, FSGL-Logo gilt nicht');
-    eq(scl.stored, null, 'SCL ohne eigenes Logo in localStorage');
+    const scl = await page.evaluate(() => ({ src: window.KASSA.eventLogoSrc(), stored: JSON.parse(localStorage.getItem('kassa_logo_scl')) }));
+    eq(scl.src, tiny, 'eigenes SCL-Logo bleibt nach Reload erhalten');
+    eq(scl.stored, tiny, 'SCL-Logo liegt weiter in localStorage');
     await ctx.close();
   }
 
   // ================= 26. Deutscher Speisekarten-OCR-Parser =================
   {
     group('OCR-Parser – Preise, Größen, Rubriken, Pfand');
-    const { ctx, page } = await freshPage(browser, 'fsgl');
+    const { ctx, page } = await freshPage(browser, 'scl');
     const parsed = await page.evaluate(() => {
       const P = window.KASSA.parseMenuOcr;
       const one = t => P(t);
@@ -882,6 +914,162 @@ const resetState = page => page.evaluate(() => {
     eq(find(parsed.mixed, 'chili').c, 850, 'Chili € 8,50');
     eq(find(parsed.mixed, 'glühwein').cat, 'getraenke', 'Glühwein in Getränke-Rubrik');
     eq(find(parsed.mixed, 'schnaps').pfand, false, 'Schnaps in gemischter Karte ohne Pfand');
+    await ctx.close();
+  }
+
+  // ================= 27. App-Name, Manifest, Service Worker ===============
+  {
+    group('App-Name, Manifest & Service Worker');
+    const { ctx, page } = await freshPage(browser, 'scl');
+    const ui = await page.evaluate(() => ({
+      title: document.title,
+      h1: document.querySelector('header h1').childNodes[0].textContent.trim(),
+      apple: document.querySelector('meta[name="apple-mobile-web-app-title"]').content,
+      appName: document.querySelector('meta[name="application-name"]').content,
+      eventField: !!document.getElementById('edEventName'),
+      pin: window.KASSA.DEFAULT_PIN
+    }));
+    eq(ui.title, 'Dreikönigsmarkt Kassa', 'Dokumenttitel');
+    eq(ui.h1, 'Dreikönigsmarkt Kassa', 'Kopfzeile h1');
+    eq(ui.apple, 'Dreikönigsmarkt Kassa', 'Apple-Web-App-Titel');
+    eq(ui.appName, 'Dreikönigsmarkt Kassa', 'application-name');
+    ok(ui.eventField, 'Veranstaltung (Anzeige) bleibt editierbar');
+    eq(ui.pin, '1610', 'Standard-PIN ist 1610');
+    await ctx.close();
+
+    const root = path.resolve(__dirname, '..');
+    const man = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+    eq(man.name, 'Dreikönigsmarkt Kassa', 'manifest name');
+    eq(man.short_name, 'Dreikönigsmarkt Kassa', 'manifest short_name');
+    const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    ok(/kassa-v10/.test(sw), 'Service Worker Cache kassa-v10');
+    ok(/skipWaiting/.test(sw) && /clients\.claim/.test(sw), 'SW aktiviert Updates sofort');
+    const assets = [...sw.matchAll(/'\.\/([^']+)'/g)].map(m => m[1]);
+    ok(assets.length >= 8, 'SW listet Cache-Dateien');
+    for (const a of assets) ok(fs.existsSync(path.join(root, a)), 'SW-Asset existiert: ' + a);
+  }
+
+  // ================= 28. Komma-Preise, Gegeben, gelöschter Warenkorb ======
+  {
+    group('Komma-Preise, Gegeben mit Komma, gelöschter Artikel im Warenkorb');
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
+    dlg.confirm = true; dlg.prompt = '1610';
+    await page.evaluate(() => { window.KASSA.resetMenu(); window.KASSA.rebuildCard(); });
+    const comma = await page.evaluate(() => {
+      const K = window.KASSA;
+      const ci = s => { const v = K.centsFromInput(s); return Number.isNaN(v) ? 'NaN' : v; };
+      return { a: ci('4,50'), b: ci('4,50 €'), c: ci('1.234,50') };
+    });
+    eq(comma.a, 450, 'centsFromInput 4,50');
+    eq(comma.b, 450, 'centsFromInput 4,50 €');
+    eq(comma.c, 123450, 'centsFromInput 1.234,50');
+
+    const given = await page.evaluate(() => {
+      const K = window.KASSA; K.cart = { bier50: 2 }; K.render();  // 13,00
+      const g = document.getElementById('given'), out = document.getElementById('retOut');
+      g.value = '20,00'; g.dispatchEvent(new Event('input'));
+      return out.textContent.replace(/\s+/g, ' ').trim();
+    });
+    ok(/Rückgeld/.test(given) && /7,00/.test(given), 'Gegeben 20,00 mit Komma -> Rückgeld 7,00 €');
+
+    const added = await page.evaluate(() => {
+      document.getElementById('btnTag').click();
+      document.getElementById('btnEdit').click();
+      document.querySelector('#admin .ed-add[data-cat="getraenke"]').click();
+      const rows = document.querySelectorAll('#edGetraenke .edrow');
+      const row = rows[rows.length - 1];
+      row.querySelector('.ed-name').value = 'KommaTrunk';
+      row.querySelector('.ed-price').value = '4,50';
+      document.getElementById('edSave').click();
+      const it = window.KASSA.MENU.find(m => m.name === 'KommaTrunk');
+      return it ? it.c : null;
+    });
+    eq(added, 450, 'Editor akzeptiert Preis 4,50 mit Komma');
+
+    const gone = await page.evaluate(() => {
+      const K = window.KASSA;
+      const it = K.MENU.find(m => m.name === 'KommaTrunk');
+      K.cart = { [it.id]: 2 }; K.render();
+      document.getElementById('btnEdit').click();
+      const row = Array.from(document.querySelectorAll('#edGetraenke .edrow'))
+        .find(r => r.querySelector('.ed-name').value === 'KommaTrunk');
+      row.querySelector('.ed-del').click();
+      document.getElementById('edSave').click();
+      return { cart: K.cart, crashed: false, total: K.totals() };
+    });
+    eq(gone.cart, {}, 'gelöschter Artikel verschwindet aus dem Warenkorb');
+    eq(gone.total.totalC, 0, 'Summe nach Löschen ohne Absturz');
+    await ctx.close();
+  }
+
+  // ================= 29. Kaputte Karte / PIN-Migration / Club-Codes =======
+  {
+    group('Kaputte Speisekarte, PIN-Migration, SCL-Code 1610');
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    attachDialogs(page);
+    await page.goto(FILE);
+    await page.evaluate(() => {
+      localStorage.setItem('kassa_club', 'scl');
+      localStorage.setItem('kassa_menu_scl', '{ kaputt');
+      localStorage.setItem('kassa_pin', '1234');
+      localStorage.setItem('kassa_ename_scl', '"Adventmarkt Lienz"');
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
+    const r = await page.evaluate(() => ({
+      items: window.KASSA.MENU.length,
+      event: window.KASSA.eventName(),
+      pin: window.KASSA.DEFAULT_PIN,
+      storedPin: localStorage.getItem('kassa_pin'),
+      code: window.KASSA.CLUBCFG.code
+    }));
+    eq(errors.length, 0, 'kaputte Speisekarte wirft keinen Fehler');
+    eq(r.items, 14, 'kaputte Speisekarte -> SCL-Standard');
+    eq(r.event, 'Adventmarkt Lienz', 'eigener Veranstaltungsname bleibt erhalten');
+    eq(r.storedPin, '1610', 'alter Standard-PIN 1234 wird auf 1610 migriert');
+    eq(r.code, '1610', 'SCL-Code 1610');
+    await ctx.close();
+
+    const scl = await freshPage(browser, 'scl');
+    const sc = await scl.page.evaluate(() => window.KASSA.CLUBCFG.code);
+    eq(sc, '1610', 'SCL-Code 1610');
+    await scl.ctx.close();
+  }
+
+  // ================= 30. Editor-Modal auf kleinem Display =================
+  {
+    group('Editor-Modal: Speichern bleibt auf kleinem Handy erreichbar');
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 667 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    const dlg = attachDialogs(page);
+    dlg.prompt = '1610'; dlg.confirm = true;
+    await page.goto(FILE);
+    await page.evaluate(() => localStorage.setItem('kassa_club', 'scl'));
+    await page.reload();
+    await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
+    await page.click('#btnTag');
+    await page.click('#btnEdit');
+    const vis = await page.evaluate(() => {
+      const save = document.getElementById('edSave');
+      save.scrollIntoView({ block: 'nearest' });
+      const r = save.getBoundingClientRect();
+      const sheet = document.querySelector('#admin .sheet');
+      return {
+        open: document.getElementById('admin').classList.contains('open'),
+        saveVisible: r.bottom > 0 && r.top < window.innerHeight && r.height > 0,
+        sheetScroll: sheet.scrollHeight >= sheet.clientHeight,
+        overflow: getComputedStyle(sheet).overflowY
+      };
+    });
+    ok(vis.open, 'Editor öffnet auf Handy');
+    ok(vis.saveVisible, 'Speichern-Knopf liegt im sichtbaren Bereich bzw. ist scrollbar');
+    ok(vis.overflow === 'auto' || vis.overflow === 'scroll', 'Editor-Sheet scrollt auf kleinem Display');
+    eq(errors.length, 0, 'keine Konsolenfehler im Editor auf Handy');
     await ctx.close();
   }
 

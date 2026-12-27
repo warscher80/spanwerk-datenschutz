@@ -1,25 +1,44 @@
 /* Dreikönigsmarkt Kassa – Service Worker
    Ziel: läuft auch ohne Internet sauber weiter.
-   - kassa.html: network-first (frische Version wenn online, Cache wenn offline)
-   - Logo/Manifest: cache-first
+   - kassa.html + manifest.json: network-first (frische Version wenn online, Cache wenn offline)
+   - Logo/Icons/QR: cache-first, mit Netz-Fallback
    Greift NUR auf die Kassa-Dateien zu, lässt alles andere unangetastet. */
-const CACHE = 'kassa-v9';
+const CACHE = 'kassa-v10';
 const ASSETS = ['./kassa.html', './dreikoenigsmarkt-logo.png', './manifest.json', './qrcode.js',
-                './fsgl-logo.svg', './scl-logo.png', './scl-emblem.png',
+                './scl-logo.png', './scl-emblem.png',
                 './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(()=>{}));
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.all(ASSETS.map(async url => {
+      try {
+        const res = await fetch(url, { cache: 'reload' });
+        if (res && res.ok) await cache.put(url, res);
+      } catch (_) {}
+    }));
+  })());
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.indexOf('kassa-') === 0 && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
+
+function networkFirst(req, cacheKey) {
+  return fetch(req).then(r => {
+    if (r && r.ok) {
+      const cp = r.clone();
+      caches.open(CACHE).then(c => c.put(cacheKey, cp)).catch(() => {});
+      return r;
+    }
+    return caches.match(cacheKey).then(cached => cached || r);
+  }).catch(() => caches.match(cacheKey));
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -28,24 +47,28 @@ self.addEventListener('fetch', e => {
   try { url = new URL(req.url); } catch (_) { return; }
 
   const isHtml   = url.pathname.endsWith('/kassa.html');
-  const isAsset  = /\/(dreikoenigsmarkt-logo\.png|manifest\.json|qrcode\.js|fsgl-logo\.svg|scl-logo\.png|scl-emblem\.png|icon-192\.png|icon-512\.png|icon-maskable-512\.png|apple-touch-icon\.png)$/.test(url.pathname);
+  const isManifest = url.pathname.endsWith('/manifest.json');
+  const isAsset  = /\/(dreikoenigsmarkt-logo\.png|qrcode\.js|scl-logo\.png|scl-emblem\.png|icon-192\.png|icon-512\.png|icon-maskable-512\.png|apple-touch-icon\.png)$/.test(url.pathname);
   const isAppNav = req.mode === 'navigate' && isHtml;
 
   if (isHtml || isAppNav) {
-    // network-first: online -> frisch holen + Cache aktualisieren; offline -> Cache
-    e.respondWith(
-      fetch(req)
-        .then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put('./kassa.html', cp)).catch(()=>{}); return r; })
-        .catch(() => caches.match('./kassa.html'))
-    );
+    e.respondWith(networkFirst(req, './kassa.html'));
+    return;
+  }
+
+  if (isManifest) {
+    e.respondWith(networkFirst(req, './manifest.json'));
     return;
   }
 
   if (isAsset) {
-    // cache-first
     e.respondWith(
       caches.match(req).then(r => r || fetch(req).then(rr => {
-        const cp = rr.clone(); caches.open(CACHE).then(c => c.put(req, cp)).catch(()=>{}); return rr;
+        if (rr && rr.ok) {
+          const cp = rr.clone();
+          caches.open(CACHE).then(c => c.put(req, cp)).catch(() => {});
+        }
+        return rr;
       }))
     );
   }
