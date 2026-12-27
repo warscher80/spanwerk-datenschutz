@@ -1,6 +1,6 @@
 {
-  "name": "Kassiersystem",
-  "short_name": "Kassiersystem",
+  "name": "Dreikönigsmarkt Kassa",
+  "short_name": "Dreikönigsmarkt Kassa",
   "id": "/spanwerk-datenschutz/kassa.html",
   "start_url": "./kassa.html",
   "scope": "./",
@@ -8,7 +8,7 @@
   "orientation": "any",
   "lang": "de-AT",
   "dir": "ltr",
-  "description": "Kassiersystem für den Dreikönigsmarkt Lienz – Speisen & Getränke, Pfand, Tages- und Festauswertung. Für FSGL und SCL.",
+  "description": "Dreikönigsmarkt Kassa für den Dreikönigsmarkt Lienz – Speisen & Getränke, Pfand, Tages- und Festauswertung. Für SCL.",
   "categories": ["business", "productivity", "finance"],
   "background_color": "#e8920c",
   "theme_color": "#e8920c",

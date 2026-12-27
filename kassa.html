@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#e8920c">
-<title>Kassiersystem</title>
+<title>Dreikönigsmarkt Kassa</title>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Kassiersystem">
+<meta name="apple-mobile-web-app-title" content="Dreikönigsmarkt Kassa">
+<meta name="application-name" content="Dreikönigsmarkt Kassa">
 <style>
   :root{
     --orange:#e8920c; --orange-d:#c9760a;
@@ -41,7 +42,7 @@
     background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.5);
     border-radius:8px; padding:1px 8px; margin-left:4px; white-space:nowrap}
   header .htext{flex:0 1 auto; text-align:center; line-height:1.1}
-  header h1{margin:0; font-size:26px; line-height:1.05}
+  header h1{margin:0; font-size:26px; line-height:1.05; overflow-wrap:anywhere}
   header .eventname{display:block; font-size:14px; font-weight:800; margin-top:3px; letter-spacing:.2px}
   header .by{display:block; font-size:13px; opacity:.95; font-weight:600; margin-top:2px}
   header .by #egg{user-select:none; -webkit-user-select:none; cursor:default}
@@ -81,7 +82,7 @@
     header .side.left{position:absolute; left:12px; top:8px}
     header .htext{order:1; padding-left:100px; padding-right:8px; width:100%}
     header .side.right{order:2; margin-top:4px}
-    header h1{font-size:18px}
+    header h1{font-size:17px}
     header .eventname{font-size:13px}
     header .by{font-size:12px}
     header .logo{width:84px; height:84px}
@@ -199,10 +200,15 @@
 
   /* Auswertungs-Fenster */
   .modal{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:20;
-    display:none; align-items:flex-start; justify-content:center; padding:18px; overflow:auto}
+    display:none; align-items:flex-start; justify-content:center;
+    padding:max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    overflow:auto; -webkit-overflow-scrolling:touch}
   .modal.open{display:flex}
   .sheet{background:var(--card); border-radius:16px; max-width:480px; width:100%;
-    padding:18px; box-shadow:0 12px 40px rgba(0,0,0,.3); margin:auto}
+    padding:18px; box-shadow:0 12px 40px rgba(0,0,0,.3); margin:12px auto;
+    max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px);
+    overflow-y:auto; -webkit-overflow-scrolling:touch}
+  body:has(.modal.open), body:has(.report.open){overflow:hidden}
   .sheet h2{margin:0 0 2px; font-size:20px}
   .sheet .sub{color:var(--muted); font-size:13px; margin-bottom:14px}
   .cash{background:#f1fbf4; border:1px solid var(--green); border-radius:12px;
@@ -287,6 +293,8 @@
     color:var(--ink); border-radius:10px; padding:10px; font-size:14px; font-weight:700; cursor:pointer}
   .ed-add:active{background:var(--bg)}
   #admin .sheet{max-width:560px}
+  #admin .ed-actions{position:sticky; bottom:0; background:var(--card); padding:10px 0 2px;
+    margin-top:12px; z-index:2; box-shadow:0 -8px 12px -10px rgba(0,0,0,.25)}
   #admin .wg input{width:auto; flex:1; min-width:0; text-align:left}
   .ed-logo{display:flex; gap:10px; align-items:center; margin:4px 0 12px; flex-wrap:wrap}
   .ed-logo img{width:72px; height:72px; object-fit:contain; background:transparent;
@@ -323,22 +331,6 @@
   #reportSave{background:var(--green); color:#fff}
   #reportClose{background:#e7eaee; color:#23262b}
 
-  /* Vereins-Auswahl (Picker) */
-  .picker{position:fixed; inset:0; z-index:50; background:var(--orange); display:none;
-    align-items:center; justify-content:center; padding:20px}
-  .picker.open{display:flex}
-  .picker .pcard{background:#fff; border-radius:18px; padding:26px 22px; max-width:540px;
-    width:100%; text-align:center; box-shadow:0 12px 40px rgba(0,0,0,.3)}
-  .picker h2{margin:0 0 6px; font-size:24px; color:var(--ink)}
-  .picker p{margin:0 0 20px; color:var(--muted); font-size:15px}
-  .picker .pclubs{display:flex; gap:14px; flex-wrap:wrap; justify-content:center}
-  .picker .pclubs button{flex:1 1 190px; min-width:160px; background:#f4f5f7;
-    border:2px solid var(--line); border-radius:16px; padding:20px 12px; cursor:pointer;
-    display:flex; flex-direction:column; align-items:center; gap:12px}
-  .picker .pclubs button:active{background:#e9ebee}
-  .picker .pclubs img{height:76px; width:auto; max-width:92%; object-fit:contain}
-  .picker .pclubs span{font-size:21px; font-weight:800; color:var(--ink)}
-  .btn-club{background:#5b6573; color:#fff}
 </style>
 </head>
 <body>
@@ -348,7 +340,7 @@
       <img class="logo" src="dreikoenigsmarkt-logo.png" alt="Dreikönigsmarkt Lienz">
     </div>
     <div class="htext">
-      <h1>Kassiersystem <span class="clubname" id="clubName"></span></h1>
+      <h1>Dreikönigsmarkt Kassa <span class="clubname" id="clubName"></span></h1>
       <span class="eventname" id="eventName">Dreikönigsmarkt Lienz</span>
       <span class="by">à la <span id="egg">Nico</span> Warscher</span>
     </div>
@@ -385,7 +377,7 @@
     </div>
     <div class="change">
       <label>Gegeben</label>
-      <input id="given" type="number" inputmode="decimal" placeholder="z. B. 20" step="0.5">
+      <input id="given" type="text" inputmode="decimal" placeholder="z. B. 20" autocomplete="off">
       <span class="ret" id="retOut"></span>
     </div>
     <div class="quickcash" id="quickcash">
@@ -404,7 +396,7 @@
     <div class="sub">nur dieses Gerät</div>
     <div class="wg">
       <label>Wechselgeld Start (heute)</label>
-      <input id="startCash" type="number" inputmode="decimal" step="10" placeholder="0">
+      <input id="startCash" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
     </div>
     <div class="cash">
       <div class="c1">In der Lade jetzt (soll)</div>
@@ -449,9 +441,6 @@
     <div class="mbtns" style="margin-top:8px">
       <button class="btn-edit" id="btnEdit">⚙️ Karte &amp; Namen bearbeiten</button>
     </div>
-    <div class="mbtns" style="margin-top:8px">
-      <button class="btn-club" id="btnClub">🔁 Verein wechseln</button>
-    </div>
   </div>
 </div>
 
@@ -473,7 +462,7 @@
     <div class="sub">Preise, Artikel, Vereinsname, Veranstaltung und Logo ändern. Gilt nur für diesen Verein auf diesem Gerät. Bereits kassierte Summen bleiben unverändert.</div>
     <div class="wg">
       <label>Vereinsname (Anzeige)</label>
-      <input id="edClubName" type="text" maxlength="24" placeholder="z. B. FSGL">
+      <input id="edClubName" type="text" maxlength="24" placeholder="z. B. SCL">
     </div>
     <div class="wg">
       <label>Veranstaltung (Anzeige)</label>
@@ -504,7 +493,7 @@
       <div id="edGetraenke"></div>
       <button class="ed-add" data-cat="getraenke">+ Getränk hinzufügen</button>
     </div>
-    <div class="mbtns">
+    <div class="mbtns ed-actions">
       <button class="btn-close" id="edCancel">Abbrechen</button>
       <button class="btn-day" id="edSave">✔ Speichern</button>
     </div>
@@ -525,20 +514,9 @@
   </div>
 </div>
 
-<div class="picker" id="picker">
-  <div class="pcard">
-    <h2>Verein wählen</h2>
-    <p>Bitte deinen Verein auswählen und den Vereins-Code eingeben.</p>
-    <div class="pclubs">
-      <button data-club="fsgl"><img src="fsgl-logo.svg" alt="FSGL"><span>FSGL</span></button>
-      <button data-club="scl"><img src="scl-logo.png" alt="SCL"><span>SCL</span></button>
-    </div>
-  </div>
-</div>
-
 <script src="qrcode.js"></script>
 <script>
-// ---- Kern: Cent-Rechnung + QR-Bericht (funktioniert auch OHNE Vereinswahl) -
+// ---- Kern: Cent-Rechnung + QR-Bericht --------------------------------------
 const PFAND_C = 200;                 // 2,00 € Pfand in Cent
 function eur(c){                      // Cent -> "1234,50 €"
   c = Math.round(c);
@@ -687,7 +665,7 @@ function renderReportCanvas(p){
   x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
   x.font = '800 30px Arial,sans-serif'; x.fillText(payloadEventName(p)+(p.club?' · '+p.club:''), M, 46);
   x.font = '700 19px Arial,sans-serif'; x.fillText('Kassa-Statistik · erstellt '+(p.t||''), M, 78);
-  x.font = '600 15px Arial,sans-serif'; x.fillText('Kassiersystem à la Nico Warscher', M, 99);
+  x.font = '600 15px Arial,sans-serif'; x.fillText('Dreikönigsmarkt Kassa à la Nico Warscher', M, 99);
   const ck = n => eur(n);
   const sep = y => { x.strokeStyle = '#e3e6ea'; x.lineWidth = 1; x.beginPath(); x.moveTo(M,y); x.lineTo(W-M,y); x.stroke(); };
   const head = (t,y) => { x.fillStyle = '#6b7585'; x.font = '700 14px Arial'; x.fillText(t.toUpperCase(), M, y); };
@@ -723,9 +701,23 @@ function showReport(p){
 document.getElementById('reportClose').onclick = ()=>document.getElementById('report').classList.remove('open');
 document.getElementById('reportSave').onclick = ()=>{
   if(!reportDataUrl) return;
-  try{ const a=document.createElement('a'); a.href=reportDataUrl; a.download=reportDownloadName(lastReportPayload);
-    document.body.appendChild(a); a.click(); a.remove();
-  }catch(e){ alert('Zum Speichern: lange auf das Bild drücken → „Bild sichern“.'); }
+  const name = reportDownloadName(lastReportPayload);
+  const fallback = ()=>{
+    try{ const a=document.createElement('a'); a.href=reportDataUrl; a.download=name;
+      document.body.appendChild(a); a.click(); a.remove();
+    }catch(e){ alert('Zum Speichern: lange auf das Bild drücken → „Bild sichern“.'); }
+  };
+  try{
+    if(navigator.share && navigator.canShare){
+      fetch(reportDataUrl).then(r=>r.blob()).then(blob=>{
+        const file = new File([blob], name, {type:'image/png'});
+        if(navigator.canShare({files:[file]})) return navigator.share({files:[file], title:name});
+        fallback();
+      }).catch(fallback);
+      return;
+    }
+  }catch(e){}
+  fallback();
 };
 function handleReportUrl(){
   const m = (location.hash||'').match(/^#r=(.+)$/);
@@ -738,32 +730,12 @@ function handleReportUrl(){
   showReport(p); return true;
 }
 
-if(handleReportUrl()){ /* Nur die empfangene Statistik zeigen – keine App/Vereinswahl */ }
+if(handleReportUrl()){ /* Nur die empfangene Statistik zeigen */ }
 else {
 
-// ===== Vereins-Auswahl (Code-geschützt) ====================================
+// ===== SCL-Kasse (startet direkt, ohne Code-Abfrage) =======================
 const CLUBS = {
-  fsgl: { name:'FSGL', code:'1989', logo:'fsgl-logo.svg', menu:[
-    {id:'chilli',  name:'Chilli sin carne',          price:8.50, pfand:false, cat:'speisen'},
-    {id:'wurst',   name:'Bauernwurst + Schwarzbrot', price:7.00, pfand:false, cat:'speisen'},
-    {id:'brezen',  name:'Laugenbrezen',              price:2.50, pfand:false, cat:'speisen'},
-    {id:'b50',     name:'Gösser Bier 0,5 l',         price:4.50, pfand:true,  cat:'getraenke'},
-    {id:'b30',     name:'Gösser Bier 0,3 l',         price:3.50, pfand:true,  cat:'getraenke'},
-    {id:'ws50',    name:'Weißer Spritzer 0,5 l',     price:4.50, pfand:true,  cat:'getraenke'},
-    {id:'ws30',    name:'Weißer Spritzer 0,3 l',     price:3.50, pfand:true,  cat:'getraenke'},
-    {id:'sv50',    name:'Spritzer Var. 0,5 l',       price:5.00, pfand:true,  cat:'getraenke'},
-    {id:'sv30',    name:'Spritzer Var. 0,3 l',       price:4.00, pfand:true,  cat:'getraenke'},
-    {id:'gt',      name:'Gin Tonic 0,2 l',           price:7.50, pfand:true,  cat:'getraenke'},
-    {id:'vs',      name:'Vodka Soda 0,2 l',          price:6.00, pfand:true,  cat:'getraenke'},
-    {id:'bl',      name:'Berliner Luft',             price:3.00, pfand:true,  cat:'getraenke'},
-    {id:'cola',    name:'Cola 0,3 l',                price:3.00, pfand:true,  cat:'getraenke'},
-    {id:'eistee',  name:'Eistee 0,3 l',              price:3.00, pfand:true,  cat:'getraenke'},
-    {id:'mineral', name:'Mineral 0,3 l',             price:3.00, pfand:true,  cat:'getraenke'},
-    {id:'redbull', name:'Red Bull',                  price:4.00, pfand:true,  cat:'getraenke'},
-    {id:'holler50',name:'Hollundersaft 0,5 l',       price:2.50, pfand:true,  cat:'getraenke'},
-    {id:'holler30',name:'Hollundersaft 0,3 l',       price:1.50, pfand:true,  cat:'getraenke'}
-  ]},
-  scl: { name:'SCL', code:'1610', logo:'scl-emblem.png', menu:[
+  scl: { name:'SCL', logo:'scl-emblem.png', menu:[
     {id:'schlipf',    name:'Schlipfkrapfen',          price:9.00, pfand:false, cat:'speisen'},
     {id:'verhackert', name:'Verhackertes Brot',       price:4.50, pfand:false, cat:'speisen'},
     {id:'bier30',   name:'Bier/Radler 0,3 l',        price:3.50, pfand:true,  cat:'getraenke'},
@@ -780,24 +752,12 @@ const CLUBS = {
     {id:'schnaps',  name:'Schifahrer 2cl',           price:2.50, pfand:false, cat:'getraenke'}
   ]}
 };
-let CLUB = (function(){ try{ const c=localStorage.getItem('kassa_club'); return CLUBS[c]?c:null; }catch(e){ return null; } })();
-
-if(!CLUB){
-  // Auswahl-Bildschirm: Verein wählen + Code eingeben
-  const ov = document.getElementById('picker');
-  if(ov){
-    ov.classList.add('open');
-    ov.querySelectorAll('[data-club]').forEach(btn=> btn.addEventListener('click', ()=>{
-      const c = btn.dataset.club;
-      const code = prompt(CLUBS[c].name + ' – Code eingeben:');
-      if(code===null) return;
-      if(String(code).trim() !== CLUBS[c].code){ alert('Falscher Code.'); return; }
-      try{ localStorage.setItem('kassa_club', c); }catch(e){}
-      location.reload();
-    }));
-  }
-}
-else {
+const CLUB = 'scl';
+try{
+  const prev = localStorage.getItem('kassa_club');
+  if(prev && prev !== 'scl') localStorage.removeItem('kassa_club');  // alter FSGL-Eintrag o. Ä.
+  localStorage.setItem('kassa_club', 'scl');
+}catch(e){}
 
 const CLUBCFG = CLUBS[CLUB];
 (function(){                                    // Event-Logo in den Kopf (Name folgt nach applyClubName)
@@ -810,9 +770,16 @@ let MENU_IDS = new Set();
 
 // ---- App-Hilfsfunktionen (Speicher pro Verein getrennt) -------------------
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-function centsFromInput(s){                             // "12,50" / "12.5" -> 1250 | NaN
-  s = (s==null?'':String(s)).trim().replace(',', '.');
+function centsFromInput(s){                             // "12,50" / "12.5" / "4,50 €" -> 1250 | NaN
+  s = (s==null?'':String(s)).trim().replace(/\s+/g,'').replace(/€/g,'');
   if(s==='') return NaN;
+  if(s.indexOf(',')>=0 && s.indexOf('.')>=0){
+    if(s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g,'').replace(',', '.');
+    else s = s.replace(/,/g,'');
+  } else {
+    s = s.replace(',', '.');
+  }
+  if(!/^[+-]?\d+(\.\d+)?$/.test(s)) return NaN;
   const f = parseFloat(s);
   if(!isFinite(f)) return NaN;
   return Math.round(f*100);
@@ -850,6 +817,9 @@ function sanitizeMenu(arr){                              // bereinigt eine (evtl
     out.push({id,name,c,pfand,cat});
   }
   return out;
+}
+function pruneCart(){
+  for(const id of Object.keys(cart)){ if(!MENU_IDS.has(id)) delete cart[id]; }
 }
 function buildMenu(){
   const s = sanitizeMenu(load('kassa_menu', null));
@@ -928,7 +898,7 @@ let cart = {};        // id -> menge
 let pfandBack = 0;    // Anzahl retournierter Becher (Pfand zurück)
 (function(){
   const s = load('kassa2', {});
-  if(s && typeof s.cart==='object' && s.cart){
+  if(s && typeof s==='object' && !Array.isArray(s) && s.cart && typeof s.cart==='object' && !Array.isArray(s.cart)){
     for(const id in s.cart){ const q=parseInt(s.cart[id],10);
       if(MENU_IDS.has(id) && q>0) cart[id]=q; }       // nur gültige Artikel
   }
@@ -961,16 +931,28 @@ function buildGrid(cat, el){
 }
 // Klick = +1, langer Druck (≈550 ms) = +5 (große Runden)
 function attachItem(b, id){
-  let timer=null, long=false;
-  const start = ()=>{ long=false; timer=setTimeout(()=>{ long=true; addMany(id,5);
-    if(navigator.vibrate) try{ navigator.vibrate(30); }catch(e){} }, 550); };
+  let timer=null, long=false, pid=null;
+  const start = (e)=>{
+    long=false;                                   // vorherigen Langdruck nicht „mitnehmen“
+    if(timer){ clearTimeout(timer); timer=null; }
+    pid = e.pointerId;
+    try{ b.setPointerCapture(pid); }catch(err){}
+    timer=setTimeout(()=>{ long=true; addMany(id,5);
+      if(navigator.vibrate) try{ navigator.vibrate(30); }catch(err){} }, 550);
+  };
   const cancel = ()=>{ if(timer){ clearTimeout(timer); timer=null; } };
+  const end = ()=>{
+    cancel();
+    if(pid!=null){ try{ b.releasePointerCapture(pid); }catch(err){} pid=null; }
+  };
   b.addEventListener('pointerdown', start);
-  b.addEventListener('pointerup', cancel);
-  b.addEventListener('pointerleave', cancel);
-  b.addEventListener('pointercancel', cancel);
+  b.addEventListener('pointerup', end);
+  b.addEventListener('pointercancel', ()=>{ cancel(); long=false; pid=null; });
   b.addEventListener('contextmenu', e=>e.preventDefault());
-  b.addEventListener('click', ()=>{ if(long){ long=false; return; } add(id); });
+  b.addEventListener('click', e=>{
+    if(long){ long=false; e.preventDefault(); e.stopPropagation(); return; }
+    add(id);
+  });
 }
 buildGrid('speisen',  document.getElementById('gridSpeisen'));
 buildGrid('getraenke',document.getElementById('gridGetraenke'));
@@ -1054,6 +1036,7 @@ function render(){
     order.innerHTML = '';
     ids.forEach(id=>{
       const m = byId(id), q = cart[id];
+      if(!m){ delete cart[id]; return; }
       const lineC = m.c*q + (m.pfand?PFAND_C*q:0);
       const row = document.createElement('div'); row.className='row';
       row.innerHTML =
@@ -1278,11 +1261,21 @@ function showDay(){
   document.getElementById('modal').classList.add('open');
 }
 
-let TAG_PIN = (function(){ try{ return localStorage.getItem('kassa_pin')||'1234'; }catch(e){ return '1234'; } })();
+const DEFAULT_PIN = '1610';
+function pinOk(pin){ return String(pin==null?'':pin).trim() === String(TAG_PIN).trim(); }
+let TAG_PIN = (function(){
+  try{
+    let p = localStorage.getItem('kassa_pin');
+    if(p==null || String(p).trim()==='') return DEFAULT_PIN;
+    p = String(p).trim();
+    if(p==='1234'){ try{ localStorage.setItem('kassa_pin', DEFAULT_PIN); }catch(e){} return DEFAULT_PIN; }
+    return p;
+  }catch(e){ return DEFAULT_PIN; }
+})();
 document.getElementById('btnTag').onclick = ()=>{
   const pin = prompt('PIN für Auswertung:');   // jedes Mal abfragen
   if(pin===null) return;                       // abgebrochen
-  if(pin!==TAG_PIN){ alert('Falscher PIN.'); return; }
+  if(!pinOk(pin)){ alert('Falscher PIN.'); return; }
   showDay();
 };
 
@@ -1296,7 +1289,7 @@ document.getElementById('egg').addEventListener('click', ()=>{
     eggClicks=0; clearTimeout(eggTimer);
     const cur = prompt('🔓 Geheimmenü – aktuellen PIN eingeben:');
     if(cur===null) return;
-    if(cur!==TAG_PIN){ alert('Falscher PIN.'); return; }
+    if(!pinOk(cur)){ alert('Falscher PIN.'); return; }
     const neu = prompt('Neuen PIN festlegen (4 Ziffern):', TAG_PIN);
     if(neu===null) return;
     const v = (neu||'').trim();
@@ -1352,16 +1345,9 @@ document.getElementById('btnReset').onclick = ()=>{
     saveFest(); saveDay(); saveCounter(); saveImp(); updateCounter(); showDay();
   }
 };
-// Verein wechseln (Code des anderen Vereins nötig)
-document.getElementById('btnClub').onclick = ()=>{
-  if(confirm('Verein wechseln?\nDanach musst du den Code des anderen Vereins eingeben.\nDie Zahlen dieses Vereins bleiben gespeichert.')){
-    try{ localStorage.removeItem('kassa_club'); }catch(e){}
-    location.reload();
-  }
-};
-
 // ---- Karte & Namen bearbeiten (Editor) ------------------------------------
 function rebuildCard(){                                    // nach Änderungen alles neu aufbauen
+  pruneCart();
   buildGrid('speisen',  document.getElementById('gridSpeisen'));
   buildGrid('getraenke',document.getElementById('gridGetraenke'));
   applyClubName(); applyEventName(); applyEventLogo(); render(); updateCounter();
@@ -1370,12 +1356,12 @@ function edRow(item, cat){                                 // eine Editor-Zeile 
   const r = document.createElement('div'); r.className='edrow';
   r.dataset.id = item ? item.id : '';
   r.dataset.cat = cat;
-  const priceVal = item ? String(item.c/100) : '';
+  const priceVal = item ? String(item.c/100).replace('.', ',') : '';
   const pf = cat==='getraenke'
     ? `<label class="ed-pf"><input type="checkbox" ${item && item.pfand?'checked':(item?'':'checked')}> Pfand</label>` : '';
   r.innerHTML =
     `<input class="ed-name" type="text" maxlength="40" placeholder="Name" value="${item?esc(item.name):''}">
-     <input class="ed-price" type="number" inputmode="decimal" step="0.5" min="0" placeholder="0,00" value="${priceVal}">
+     <input class="ed-price" type="text" inputmode="decimal" placeholder="0,00" value="${priceVal}" autocomplete="off">
      ${pf}
      <button class="ed-del" title="Löschen" aria-label="Löschen">🗑</button>`;
   r.querySelector('.ed-del').onclick = ()=> r.remove();
@@ -1412,6 +1398,7 @@ document.querySelectorAll('#admin .ed-add').forEach(btn=> btn.onclick = ()=>{
   const cont = document.getElementById(cat==='speisen'?'edSpeisen':'edGetraenke');
   const row = edRow(null, cat); cont.appendChild(row);
   const nm = row.querySelector('.ed-name'); if(nm) nm.focus();
+  try{ row.scrollIntoView({block:'center', behavior:'smooth'}); }catch(e){ try{ row.scrollIntoView(false); }catch(e2){} }
 });
 document.getElementById('edCancel').onclick = ()=> document.getElementById('admin').classList.remove('open');
 document.getElementById('admin').addEventListener('click', e=>{
@@ -1424,24 +1411,39 @@ document.getElementById('edReset').onclick = ()=>{
 };
 let pendingScanItems = null;
 function setScanStatus(msg){ const el=document.getElementById('scanStatus'); if(el) el.textContent = msg || ''; }
+function withTimeout(promise, ms, code){
+  return new Promise((resolve, reject)=>{
+    const t = setTimeout(()=> reject(new Error(code||'timeout')), ms);
+    promise.then(v=>{ clearTimeout(t); resolve(v); }, e=>{ clearTimeout(t); reject(e); });
+  });
+}
 function loadTesseract(){
   if(window.Tesseract && window.Tesseract.createWorker) return Promise.resolve(window.Tesseract);
   if(loadTesseract._p) return loadTesseract._p;
-  loadTesseract._p = new Promise((resolve, reject)=>{
+  const urls = [
+    'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+    'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'
+  ];
+  const tryLoad = i => new Promise((resolve, reject)=>{
+    if(i>=urls.length){ reject(new Error('ocr-offline')); return; }
     const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.src = urls[i];
     s.async = true;
-    s.onload = ()=> (window.Tesseract && window.Tesseract.createWorker) ? resolve(window.Tesseract) : reject(new Error('ocr-missing'));
-    s.onerror = ()=> reject(new Error('ocr-offline'));
+    s.onload = ()=> (window.Tesseract && window.Tesseract.createWorker) ? resolve(window.Tesseract) : tryLoad(i+1).then(resolve, reject);
+    s.onerror = ()=> tryLoad(i+1).then(resolve, reject);
     document.head.appendChild(s);
-  }).catch(err=>{ loadTesseract._p = null; throw err; });
+  });
+  loadTesseract._p = withTimeout(tryLoad(0), 25000, 'ocr-timeout')
+    .catch(err=>{ loadTesseract._p = null; throw err; });
   return loadTesseract._p;
 }
 function preprocessMenuPhoto(img){
-  const maxW = 1800;
+  const maxSide = 1800;
   let w = img.naturalWidth || img.width || 1;
   let h = img.naturalHeight || img.height || 1;
-  if(w > maxW){ h = Math.max(1, Math.round(h * maxW / w)); w = maxW; }
+  const scale = Math.min(1, maxSide / Math.max(w,h));
+  w = Math.max(1, Math.round(w*scale));
+  h = Math.max(1, Math.round(h*scale));
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const ctx = c.getContext('2d');
   ctx.drawImage(img, 0, 0, w, h);
@@ -1470,6 +1472,11 @@ async function scanMenuPhoto(file){
   if(choice) choice.classList.remove('show');
   pendingScanItems = null;
   if(!file){ setScanStatus('Kein Foto gewählt.'); return; }
+  if(file.size && file.size > 20*1024*1024){
+    setScanStatus('Foto ist zu groß. Bitte ein kleineres Bild wählen.');
+    alert('Das Foto ist zu groß (über 20 MB).\nBitte ein kleineres Bild wählen oder die Kamera-Auflösung verringern.');
+    return;
+  }
   if(typeof navigator.onLine==='boolean' && !navigator.onLine){
     setScanStatus('Keine Internetverbindung. Die Texterkennung braucht einmalig Netz.');
     alert('Keine Internetverbindung.\nDie automatische Kartenerkennung braucht einmalig Internet, um die Texterkennung zu laden.');
@@ -1477,11 +1484,11 @@ async function scanMenuPhoto(file){
   }
   try{
     setScanStatus('Foto wird vorbereitet…');
-    const img = await readFileAsImage(file);
+    const img = await withTimeout(readFileAsImage(file), 15000, 'bild');
     const canvas = preprocessMenuPhoto(img);
     setScanStatus('Lade Texterkennung…');
     const Tess = await loadTesseract();
-    const worker = await Tess.createWorker('deu', 1, {
+    const worker = await withTimeout(Tess.createWorker('deu', 1, {
       logger: m => {
         if(!m) return;
         if(m.status==='recognizing text'){
@@ -1491,10 +1498,10 @@ async function scanMenuPhoto(file){
           setScanStatus('Texterkennung: '+m.status+'…');
         }
       }
-    });
+    }), 30000, 'ocr-timeout');
     let text = '';
     try{
-      const ret = await worker.recognize(canvas);
+      const ret = await withTimeout(worker.recognize(canvas), 45000, 'ocr-timeout');
       text = (ret && ret.data && ret.data.text) ? ret.data.text : '';
     } finally {
       try{ await worker.terminate(); }catch(e){}
@@ -1509,8 +1516,8 @@ async function scanMenuPhoto(file){
     setScanStatus(items.length+' Artikel erkannt. Ersetzen oder hinzufügen?');
     if(choice) choice.classList.add('show');
   }catch(e){
-    const offline = (e && (e.message==='ocr-offline' || e.message==='ocr-missing')) || (typeof navigator.onLine==='boolean' && !navigator.onLine);
-    setScanStatus(offline ? 'Texterkennung konnte nicht geladen werden (offline?).' : 'Foto konnte nicht gelesen werden.');
+    const offline = (e && (e.message==='ocr-offline' || e.message==='ocr-missing' || e.message==='ocr-timeout')) || (typeof navigator.onLine==='boolean' && !navigator.onLine);
+    setScanStatus(offline ? 'Texterkennung konnte nicht geladen werden (offline oder Zeitüberschreitung).' : 'Foto konnte nicht gelesen werden.');
     alert(offline
       ? 'Die Texterkennung konnte nicht geladen werden.\nBitte Internet prüfen und erneut versuchen.'
       : 'Das Foto konnte nicht gelesen werden. Bitte ein anderes Bild wählen.');
@@ -1573,6 +1580,7 @@ document.getElementById('edSave').onclick = ()=>{
   // Karte speichern
   MENU = sanitizeMenu(menu);
   MENU_IDS = new Set(MENU.map(m=>m.id));
+  pruneCart();
   saveMenu(); rememberNames();
   rebuildCard();
   document.getElementById('admin').classList.remove('open');
@@ -1703,7 +1711,14 @@ function party(n){
 
 // ---- Offline-Betrieb: Service Worker (lädt auch ohne Netz) -----------------
 if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
-  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      try{ reg.update(); }catch(e){}
+      document.addEventListener('visibilitychange', ()=>{
+        if(document.visibilityState==='visible') try{ reg.update(); }catch(e){}
+      });
+    }).catch(()=>{});
+  });
 }
 
 // ---- Bildschirm wach halten (Tablet geht nicht in Standby) -----------------
@@ -1729,14 +1744,14 @@ function handleMergeUrl(){
   let p=null; try{ p = JSON.parse(b64urlDecode(m[1])); }catch(e){}
   try{ history.replaceState(null,'', location.href.split('#')[0]); }catch(e){}
   if(!p || p.v!==3 || !p.dev){ alert('QR nicht lesbar.'); return; }
-  // Verein abgleichen über den festen Schlüssel (p.club = 'fsgl'/'scl'); ältere Codes nutzen den Namen
+  // Verein abgleichen über den festen Schlüssel (p.club = 'scl'); ältere Codes nutzen den Namen
   const sameClub = (p.club===CLUB) || (p.club===CLUBCFG.name) || (p.cn && p.cn===clubName());
   if(p.club && !sameClub){
     alert('Dieser QR gehört zu einem anderen Verein („'+(p.cn||p.club)+'").\nDieses Tablet ist „'+clubName()+'".'); return; }
   if(p.dev===DEVID){ alert('Das ist der QR dieses Tablets selbst.'); return; }
   const pin = prompt('PIN für Übernahme:');
   if(pin===null) return;
-  if(pin!==TAG_PIN){ alert('Falscher PIN.'); return; }
+  if(!pinOk(pin)){ alert('Falscher PIN.'); return; }
   const neu = !imported.devices[p.dev];
   imported.devices[p.dev] = { w:Math.round(+p.w||0), po:Math.round(+p.po||0),
     pb:Math.round(+p.pb||0), c:Math.max(0,Math.round(+p.c||0)),
@@ -1755,6 +1770,7 @@ try{ window.KASSA = { CLUB, CLUBCFG, byId, eur, centsFromInput, b64urlEncode, b6
   esc, itemName, clubName, applyClubName, buildMenu, saveMenu, resetMenu, rebuildCard, genId, sanitizeMenu, baseMenu,
   DEFAULT_EVENT, DEFAULT_EVENT_LOGO, eventName, applyEventName, eventSlug, payloadEventName, reportDownloadName,
   eventLogoSrc, customEventLogo, saveEventLogo, resetEventLogo, applyEventLogo, parseMenuOcr, fillEditorFromItems,
+  pinOk, pruneCart, DEFAULT_PIN,
   get MENU(){return MENU}, get MENU_IDS(){return MENU_IDS},
   get cart(){return cart}, set cart(v){cart=v},
   get pfandBack(){return pfandBack}, set pfandBack(v){pfandBack=v},
@@ -1765,7 +1781,6 @@ try{ window.KASSA = { CLUB, CLUBCFG, byId, eur, centsFromInput, b64urlEncode, b6
 
 render();
 
-}   // Ende: Verein gewählt
 }   // Ende: kein empfangener QR-Bericht
 </script>
 </body>

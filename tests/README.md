@@ -20,7 +20,7 @@ npx playwright install chromium
 
 Das Skript findet Playwright automatisch (lokal oder global).
 
-## Was wird getestet (95 Prüfungen)
+## Was wird getestet
 
 | Bereich | Inhalt |
 |---|---|
@@ -33,7 +33,8 @@ Das Skript findet Playwright automatisch (lokal oder global).
 | Tagesstatistik & PIN | falscher/richtiger PIN, „Verkäufe“ = Vorgänge (nicht Artikel) |
 | Becher noch draußen | wird nie negativ angezeigt |
 | Tag abschließen | archivieren, Wechselgeld übernehmen, Gesamt bleibt |
-| Vereinstrennung | FSGL/SCL vollständig getrennt (namespaced localStorage) |
+| Start ohne Code | `kassa.html` öffnet direkt die SCL-Kasse; `1610` nur bei Tagessumme |
+| SCL-only | kein FSGL, alter `kassa_club=fsgl` startet trotzdem SCL und behält `_scl`-Daten |
 | Speichern & Wiederherstellen | offene Bestellung nach Neuladen |
 | Beschädigte Daten | kaputtes JSON / falsche Strukturen -> kein Absturz |
 | QR Encode/Decode & Bericht | Roundtrip inkl. Umlauten, PNG-Bericht ohne Vereinswahl |
@@ -47,3 +48,6 @@ Das Skript findet Playwright automatisch (lokal oder global).
 | Veranstaltungsname | Standard, eigener Name, QR-Payload/Fallback, Dateiname |
 | Logo | Standardlogo, eigenes Logo in localStorage, Reset, Vereinstrennung |
 | OCR-Parser | Preise, Größen (`0,3 l`/`0,5 l`), Rubriken, Speisen/Getränke, Pfand |
+| App-Name & Codes | „Dreikönigsmarkt Kassa“, Club-Codes und PIN `1610`, Leerzeichen-Trim |
+| Handy & Editor | Komma-Preise (`4,50`), Gegeben mit Komma, gelöschter Artikel im Warenkorb, scrollbares Editor-Modal |
+| Service Worker | Cache `kassa-v10`, Update-Aktivierung, alle Cache-Dateien vorhanden |
