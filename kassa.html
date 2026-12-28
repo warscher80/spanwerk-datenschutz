@@ -234,8 +234,12 @@
   .btn-day{background:var(--green); color:#fff}
   .btn-reset{background:#fff; color:var(--red); border:1px solid var(--red)}
   .daysum .ir.today{font-weight:700}
+  .daysum .ir small{display:block; color:var(--muted); font-weight:500; font-size:12px; margin-top:1px}
   .daysum .ir.gesamt{border-top:2px solid var(--line); margin-top:4px;
     padding-top:6px; font-weight:800; font-size:15px}
+  .mbtns.sharebtns{flex-wrap:wrap}
+  .mbtns.sharebtns button{flex:1 1 180px}
+  .btn-share{background:#0f7d8c; color:#fff}
 
   /* Abend-Modus (dunkel) */
   header .iconbtn{background:rgba(255,255,255,.22); color:#fff; line-height:1;
@@ -426,7 +430,8 @@
       <button class="btn-close" id="btnClose">Schließen</button>
       <button class="btn-day" id="btnCloseDay">✔ Tag abschließen</button>
     </div>
-    <div class="mbtns" style="margin-top:8px">
+    <div class="mbtns sharebtns" style="margin-top:8px">
+      <button class="btn-share" id="btnShare">📤 Bericht per AirDrop / Teilen</button>
       <button class="btn-send" id="btnSend">📤 Statistik als QR (aufs Handy)</button>
     </div>
     <div class="mbtns" style="margin-top:8px">
@@ -654,12 +659,16 @@ function parseMenuOcr(text){
 
 // ---- Empfangene Statistik (QR gescannt) als speicherbares Bild ------------
 function renderReportCanvas(p){
+  p = p || {};
   const items = Array.isArray(p.it) ? p.it : [];
   const days  = Array.isArray(p.days) ? p.days : [];
   const W = 760, S = 2, M = 36, RH = 30;
   let H = 150 + 36 + (days.length+1)*RH + 30 + 34 + 6*RH + 30 + 34 + items.length*RH + 50;
   const c = document.createElement('canvas'); c.width = W*S; c.height = H*S;
   const x = c.getContext('2d'); x.scale(S,S);
+  const drawn = [];
+  const _fill = x.fillText.bind(x);
+  x.fillText = function(t){ drawn.push(String(t)); return _fill.apply(x, arguments); };
   x.fillStyle = '#ffffff'; x.fillRect(0,0,W,H);
   x.fillStyle = '#e8920c'; x.fillRect(0,0,W,110);
   x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
@@ -674,10 +683,24 @@ function renderReportCanvas(p){
     x.textAlign = 'left';  x.fillText(l, M, y);
     x.textAlign = 'right'; x.fillText(r, W-M, y); x.textAlign = 'left';
   };
+  const dayCount = d => {
+    if(!d || typeof d!=='object') return null;
+    if(d.c!=null && d.c!=='') return Math.max(0, Math.round(+d.c||0));
+    if(d.n!=null && d.n!=='') return Math.max(0, Math.round(+d.n||0));
+    return null;
+  };
+  const dayLabel = (d,i) => {
+    const s = (d && typeof d.s==='string') ? d.s.replace(/\s+/g,' ').trim() : '';
+    return s || ('Tag '+(i+1));
+  };
   let y = 150;
-  head('Einnahmen pro Tag', y); y += 26;
-  days.forEach((d,i)=>{ row('Tag '+(i+1)+(d.s?' · '+d.s:''), ck(+d.cash||0), y); y += RH; sep(y-RH+6); });
-  row('Gesamt (alle Tage)', ck(p.w+p.po-p.pb), y, true); y += RH + 22;
+  head('Tage – Übersicht', y); y += 26;
+  days.forEach((d,i)=>{
+    const n = dayCount(d);
+    const left = dayLabel(d,i) + (n!=null ? '  ·  '+n+' Vorgänge' : '');
+    row(left, ck(+(d && d.cash)||0), y); y += RH; sep(y-RH+6);
+  });
+  row('Gesamt (alle Tage)', ck((+p.w||0)+(+p.po||0)-(+p.pb||0)), y, true); y += RH + 22;
   head('Übersicht', y); y += 26;
   row('Einnahmen gesamt', ck(p.w+p.po-p.pb), y, true); y += RH;
   row('Umsatz Ware', ck(p.w), y); y += RH;
@@ -687,6 +710,7 @@ function renderReportCanvas(p){
   row('Verkäufe gesamt', String(p.c||0), y); y += RH + 22;
   head('Verkaufte Artikel', y); y += 26;
   items.forEach(it=>{ row(String(it.n||''), (+it.q||0)+'×', y); y += RH; });
+  c._reportText = drawn;
   return c;
 }
 let reportDataUrl = '';
@@ -1124,31 +1148,149 @@ document.querySelectorAll('.quickcash [data-cash]').forEach(b=>{
 });
 
 // ---- Kasse: heutiger Tag + abgeschlossene Tage (nur DIESES Gerät) ----------
-// Alle Geld-Felder in Cent (Ganzzahl).
-const leer = ()=>({ware:0, pfandOut:0, pfandBack:0, count:0, items:{}, start:'', startCash:0});
+// Alle Geld-Felder in Cent (Ganzzahl). Kalendertag immer lokal YYYY-MM-DD.
+function asDate(now){
+  if(now instanceof Date && !isNaN(now.getTime())) return now;
+  if(typeof now==='number' && isFinite(now)) return new Date(now);
+  if(typeof now==='string' && now){ const d=new Date(now); if(!isNaN(d.getTime())) return d; }
+  return new Date();
+}
+function pad2(n){ n=parseInt(n,10); return (n<10?'0':'')+n; }
+function localIsoDate(now){
+  const d = asDate(now);
+  return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+}
+function germanDateLabel(iso){
+  const m = String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? (m[3]+'.'+m[2]+'.'+m[1]) : '';
+}
+function isoFromYmd(y, mo, da){
+  y=parseInt(y,10); mo=parseInt(mo,10); da=parseInt(da,10);
+  if(!isFinite(y)||!isFinite(mo)||!isFinite(da) || mo<1||mo>12||da<1||da>31) return '';
+  const dt = new Date(y, mo-1, da);
+  if(dt.getFullYear()!==y || dt.getMonth()!==mo-1 || dt.getDate()!==da) return '';
+  return y+'-'+pad2(mo)+'-'+pad2(da);
+}
+function inferIsoFromStart(start, now){
+  const s = String(start==null?'':start).replace(/\s+/g,' ').trim();
+  if(!s) return '';
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return isoFromYmd(m[1], m[2], m[3]);
+  m = s.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if(m) return isoFromYmd(m[3], m[2], m[1]);
+  m = s.match(/(\d{1,2})\.(\d{1,2})\.(\d{2})(?!\d)/);
+  if(m) return isoFromYmd(2000+parseInt(m[3],10), m[2], m[1]);
+  m = s.match(/(\d{1,2})\.(\d{1,2})\.?/);
+  if(!m) return '';
+  const d = asDate(now);
+  const iso = isoFromYmd(d.getFullYear(), m[2], m[1]);
+  if(!iso) return '';
+  if(iso > localIsoDate(d)) return isoFromYmd(d.getFullYear()-1, m[2], m[1]) || iso;
+  return iso;
+}
+function dayHasActivity(d){
+  if(!d || typeof d!=='object') return false;
+  return (Math.max(0, Math.round(+d.count||0)) > 0)
+    || (+d.ware||0) !== 0 || (+d.pfandOut||0) !== 0 || (+d.pfandBack||0) !== 0;
+}
+function dayDateLabel(d){
+  if(!d || typeof d!=='object') return '';
+  if(typeof d.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) return germanDateLabel(d.date);
+  const inferred = inferIsoFromStart(d.start);
+  if(inferred) return germanDateLabel(inferred);
+  return (typeof d.start==='string' && d.start.trim()) ? d.start.trim() : '';
+}
+const leer = (now)=>({ware:0, pfandOut:0, pfandBack:0, count:0, items:{}, start:'', startCash:0, date: localIsoDate(now)});
 function sane(d){                                       // geladene Tagesdaten absichern
-  const x = leer();
+  const x = {ware:0, pfandOut:0, pfandBack:0, count:0, items:{}, start:'', startCash:0, date:''};
   if(d && typeof d==='object'){
     x.ware=Math.round(+d.ware||0); x.pfandOut=Math.round(+d.pfandOut||0);
     x.pfandBack=Math.round(+d.pfandBack||0); x.count=Math.max(0,Math.round(+d.count||0));
     x.start=typeof d.start==='string'?d.start:''; x.startCash=Math.max(0,Math.round(+d.startCash||0));
+    if(typeof d.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date.trim())) x.date = d.date.trim();
     if(d.items && typeof d.items==='object'){ for(const id in d.items){ const q=Math.round(+d.items[id]||0); if(q>0) x.items[id]=q; } }
   }
   return x;
 }
-let day = sane(load('kassa_tag2', null));               // aktuell laufender Tag
+function migrateDayRecord(d, now){
+  const x = sane(d);
+  if(!x.date){
+    const inferred = inferIsoFromStart(x.start, now);
+    x.date = inferred || localIsoDate(now);             // heutige Live-Daten niemals verwerfen
+  }
+  if(!x.start) x.start = germanDateLabel(x.date);
+  return x;
+}
+function snapshotDay(d, now){
+  const x = migrateDayRecord(d, now);
+  return Object.assign(leer(now), x, { items: Object.assign({}, x.items||{}) });
+}
+let day = migrateDayRecord(load('kassa_tag2', null));   // aktuell laufender Tag
 let archive = [];                                       // abgeschlossene Tage
-{ const a = load('kassa_fest2', []); if(Array.isArray(a)) archive = a.map(sane); }
+{ const a = load('kassa_fest2', []); if(Array.isArray(a)) archive = a.map(d=>migrateDayRecord(d)); }
 function saveDay(){ store('kassa_tag2', day); }
 function saveFest(){ store('kassa_fest2', archive); }
+saveDay(); saveFest();                                  // migrierte Datum-Felder sofort sichern, ohne Summen zu ändern
 const cashOf = d => d.ware + d.pfandOut - d.pfandBack;
-function heute(){ try{ return new Date().toLocaleDateString('de-AT'); }catch(e){ return ''; } }
+function heute(now){ return germanDateLabel(localIsoDate(now)); }
 
 // separater Getränke-/Speisezähler (nur Anzeige oben, unabhängig zurücksetzbar)
 let counter = (function(){ const d=load('kassa_cnt',{}), o={};
   if(d&&typeof d==='object'){ for(const id in d){ if(MENU_IDS.has(id)){ const q=Math.round(+d[id]||0); if(q>0) o[id]=q; } } }
   return o; })();
-function saveCounter(){ store('kassa_cnt', counter); }
+let counterDate = (function(){
+  const d = load('kassa_counter_date', '');
+  return (typeof d==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) ? d : '';
+})();
+function saveCounter(){
+  store('kassa_cnt', counter);
+  if(!counterDate) counterDate = (day && day.date) || localIsoDate();
+  store('kassa_counter_date', counterDate);
+}
+function refreshAfterRollover(){
+  try{ updateCounter(); }catch(e){}
+  try{
+    const modal = document.getElementById('modal');
+    if(modal && modal.classList.contains('open') && typeof showDay==='function') showDay();
+  }catch(e){}
+}
+function ensureCurrentDay(now){
+  const today = localIsoDate(now);
+  let changed = false, rolled = false;
+  if(!day || typeof day!=='object'){ day = migrateDayRecord(null, now); changed = true; }
+  if(!day.date){ day = migrateDayRecord(day, now); changed = true; }
+  else if(!day.start){ day.start = germanDateLabel(day.date); changed = true; }
+  archive = (Array.isArray(archive)?archive:[]).map(d => (!d || !d.date || !d.start) ? migrateDayRecord(d, now) : d);
+
+  if(day.date && day.date < today){
+    if(dayHasActivity(day)){
+      archive.push(snapshotDay(day, now));
+      saveFest();
+    }
+    day = leer(now);
+    day.date = today;
+    day.start = germanDateLabel(today);
+    day.startCash = 0;
+    counter = {};
+    counterDate = today;
+    saveDay(); saveFest(); saveCounter();
+    rolled = true; changed = true;
+  } else {
+    if(!counterDate){
+      counterDate = day.date || today;                  // Legacy-Zähler am selben Kalendertag behalten
+      store('kassa_counter_date', counterDate);
+    }
+    if(counterDate && counterDate < today){
+      counter = {};
+      counterDate = today;
+      saveCounter();
+      rolled = true; changed = true;
+    }
+    if(changed){ saveDay(); saveFest(); }
+  }
+  if(changed) refreshAfterRollover();
+  return { today: today, rolled: rolled, date: day.date, archived: archive.length, counterDate: counterDate };
+}
 
 // ---- Geräte-ID (für 2-Tablet-Zusammenführung) -----------------------------
 let DEVID = (function(){ try{
@@ -1181,6 +1323,7 @@ function impSum(){ let w=0,po=0,pb=0,c=0;
 const MILESTONE = 100;                                 // Feier alle 100 Getränke
 function drinkTotalToday(){ let n=0; for(const m of MENU){ if(m.cat==='getraenke') n+=counter[m.id]||0; } return n; }
 function recordSale(){
+  ensureCurrentDay();
   const ids = Object.keys(cart);
   if(ids.length===0 && pfandBack===0) return;          // nichts zu buchen
   const prevDrinks = drinkTotalToday();
@@ -1189,8 +1332,10 @@ function recordSale(){
     wareC += m.c*q; if(m.pfand) pfandOutC += PFAND_C*q;
     day.items[id]=(day.items[id]||0)+q;
     counter[id]=(counter[id]||0)+q; });
+  counterDate = day.date || localIsoDate();
   saveCounter();
-  if(!day.start) day.start = heute();
+  if(!day.date) day.date = localIsoDate();
+  if(!day.start) day.start = germanDateLabel(day.date) || heute();
   day.ware     += wareC;
   day.pfandOut += pfandOutC;
   day.pfandBack+= pfandBack*PFAND_C;
@@ -1226,12 +1371,23 @@ function showDay(){
   document.getElementById('dCups').textContent      = Math.max(0, Math.round((g.pfandOut-g.pfandBack)/PFAND_C))+' Becher';
   document.getElementById('dCount').textContent     = g.count;
 
-  // Tage-Liste: jeder abgeschlossene Tag + heute + Gesamt
+  // Tage-Liste: jedes Datum + Tagessumme + Gesamt
+  const entries = archive.map(d=>({ d:d, today:false }));
+  entries.push({ d:day, today:true });
+  const dateKey = d => (d && d.date) || inferIsoFromStart(d && d.start) || dayDateLabel(d) || '';
+  const counts = {};
+  entries.forEach(e=>{ const k = dateKey(e.d); counts[k] = (counts[k]||0)+1; });
+  const seen = {};
   let rows='';
-  archive.forEach((d,i)=>{
-    rows+=`<div class="ir"><span>Tag ${i+1}${d.start?(' · '+d.start):''}</span><span>${eur(cashOf(d))}</span></div>`;
+  entries.forEach(e=>{
+    const k = dateKey(e.d);
+    seen[k] = (seen[k]||0)+1;
+    let label = dayDateLabel(e.d) || 'ohne Datum';
+    if((counts[k]||0) > 1) label += ' · Abschluss '+seen[k];
+    if(e.today) label += ' · heute';
+    const cls = e.today ? 'ir today' : 'ir';
+    rows += `<div class="${cls}"><span>${esc(label)}<small>${e.d.count||0} Vorgänge</small></span><span>${eur(cashOf(e.d))}</span></div>`;
   });
-  rows+=`<div class="ir today"><span>Heute (läuft)${day.start?(' · '+day.start):''}</span><span>${eur(cashOf(day))}</span></div>`;
   rows+=`<div class="ir gesamt"><span>Gesamt (alle Tage)</span><span>${eur(cashOf(g))}</span></div>`;
   document.getElementById('dDays').innerHTML = rows;
 
@@ -1276,6 +1432,7 @@ document.getElementById('btnTag').onclick = ()=>{
   const pin = prompt('PIN für Auswertung:');   // jedes Mal abfragen
   if(pin===null) return;                       // abgebrochen
   if(!pinOk(pin)){ alert('Falscher PIN.'); return; }
+  ensureCurrentDay();
   showDay();
 };
 
@@ -1315,13 +1472,16 @@ document.getElementById('modal').addEventListener('click', e=>{
 });
 // Tag abschließen -> ins Archiv legen, neuen Tag starten (Gesamt bleibt erhalten)
 document.getElementById('btnCloseDay').onclick = ()=>{
+  ensureCurrentDay();
   if(day.count===0){ alert('Heute wurde noch nichts verkauft.'); return; }
   if(confirm('Heutigen Tag abschließen und neuen Tag starten?\nDie Summe bleibt im Gesamt erhalten.')){
     const wgUebertrag = day.startCash || 0;   // gleiches Wechselgeld als Vorschlag für morgen
-    archive.push(Object.assign(leer(), day, {items:Object.assign({}, day.items)}));
+    archive.push(snapshotDay(day));
     day = leer();
+    day.start = germanDateLabel(day.date);
     day.startCash = wgUebertrag;
     counter = {};                             // neuer Tag -> Zähler startet bei 0
+    counterDate = day.date;
     saveFest(); saveDay(); saveCounter(); updateCounter(); showDay();
   }
 };
@@ -1341,7 +1501,7 @@ document.getElementById('btnReset').onclick = ()=>{
     showReport(statsPayload()); return;                  // erst sichern – es wird noch NICHTS gelöscht
   }
   if(confirm('ALLES (alle Tage) dieses Geräts auf 0 setzen?\nDas kann nicht rückgängig gemacht werden.')){
-    archive=[]; day=leer(); counter={}; imported={devices:{}};
+    archive=[]; day=leer(); day.start = germanDateLabel(day.date); counter={}; counterDate = day.date; imported={devices:{}};
     saveFest(); saveDay(); saveCounter(); saveImp(); updateCounter(); showDay();
   }
 };
@@ -1599,13 +1759,50 @@ function showQr(url, title, sub, info){
   return true;
 }
 // gemeinsame Statistik-Daten (für QR und für das lokale Bild)
+function dayPayload(d){
+  const rec = d || {};
+  return { s: dayDateLabel(rec) || '', cash: cashOf(rec), w: rec.ware||0, c: rec.count||0, n: rec.count||0 };
+}
 function statsPayload(){
+  ensureCurrentDay();
   const g = gesamt();
   const it = [];
   MENU.forEach(m=>{ if(g.items[m.id]>0) it.push({ n:m.name, q:g.items[m.id] }); });
   Object.keys(g.items).forEach(id=>{ if(g.items[id]>0 && !MENU_IDS.has(id)) it.push({ n:itemName(id), q:g.items[id] }); });
-  const days = archive.concat([day]).map(d=>({ s:d.start||'', cash:cashOf(d), n:d.count }));
+  const days = archive.map(dayPayload);
+  if(dayHasActivity(day)) days.push(dayPayload(day));
   return { v:2, club:clubName(), ev:eventName(), t:heute(), w:g.ware, po:g.pfandOut, pb:g.pfandBack, c:g.count, it, days };
+}
+function buildReportPayload(){ return statsPayload(); }
+function reportPngFile(payload){
+  const p = payload || buildReportPayload();
+  const canvas = renderReportCanvas(p);
+  const dataUrl = canvas.toDataURL('image/png');
+  return { payload:p, canvas:canvas, dataUrl:dataUrl, name: reportDownloadName(p) };
+}
+async function shareReport(payload){
+  ensureCurrentDay();
+  const built = reportPngFile(payload);
+  lastReportPayload = built.payload;
+  reportDataUrl = built.dataUrl;
+  const title = payloadEventName(built.payload)+' Statistik';
+  const text = 'Tagesübersicht mit Tagessumme aller Tage';
+  try{
+    const blob = await (await fetch(built.dataUrl)).blob();
+    const file = new File([blob], built.name, {type:'image/png'});
+    if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({ files:[file], title:title, text:text });
+      return { ok:true, shared:true, fallback:false, name:built.name };
+    }
+  }catch(e){
+    if(e && (e.name==='AbortError' || e.name==='NotAllowedError')) return { ok:true, shared:false, aborted:true, name:built.name };
+  }
+  showReport(built.payload);
+  try{
+    const a=document.createElement('a'); a.href=built.dataUrl; a.download=built.name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }catch(e){}
+  return { ok:true, shared:false, fallback:true, preview:true, name:built.name };
 }
 
 // ---- QR: Statistik aufs Handy senden (zum Speichern) ----------------------
@@ -1623,6 +1820,7 @@ function makeTransfer(){
   }
 }
 document.getElementById('btnSend').onclick = makeTransfer;
+document.getElementById('btnShare').onclick = ()=>{ shareReport(); };
 
 // ---- QR: dieses Tablet an das Haupt-Tablet senden (nur Summe) -------------
 function makeMerge(){
@@ -1644,10 +1842,11 @@ document.getElementById('qrmodal').addEventListener('click', e=>{
 // (Statistik-Bericht wird oben – vereinsunabhängig – gezeichnet und angezeigt)
 
 // ---- Aktionen -------------------------------------------------------------
-document.getElementById('btnPfandBack').onclick = ()=>{ pfandBack++; render(); };
+document.getElementById('btnPfandBack').onclick = ()=>{ ensureCurrentDay(); pfandBack++; render(); };
 let saleBusy = false;                                    // Schutz gegen doppeltes Antippen
 document.getElementById('btnNew').onclick = ()=>{
   if(saleBusy) return;                                   // zweiter (Doppel-)Tap wird ignoriert
+  ensureCurrentDay();
   const ids = Object.keys(cart);
   if(ids.length===0 && pfandBack===0) return;            // leere Bestellung: nichts buchen (leise)
   const t = totals();
@@ -1771,13 +1970,23 @@ try{ window.KASSA = { CLUB, CLUBCFG, byId, eur, centsFromInput, b64urlEncode, b6
   DEFAULT_EVENT, DEFAULT_EVENT_LOGO, eventName, applyEventName, eventSlug, payloadEventName, reportDownloadName,
   eventLogoSrc, customEventLogo, saveEventLogo, resetEventLogo, applyEventLogo, parseMenuOcr, fillEditorFromItems,
   pinOk, pruneCart, DEFAULT_PIN,
+  localIsoDate, germanDateLabel, inferIsoFromStart, dayHasActivity, dayDateLabel, migrateDayRecord,
+  ensureCurrentDay, snapshotDay, buildReportPayload, renderReportCanvas, reportPngFile, shareReport, showReport,
   get MENU(){return MENU}, get MENU_IDS(){return MENU_IDS},
   get cart(){return cart}, set cart(v){cart=v},
   get pfandBack(){return pfandBack}, set pfandBack(v){pfandBack=v},
   get day(){return day}, set day(v){day=v},
   get archive(){return archive}, set archive(v){archive=v},
   get counter(){return counter}, set counter(v){counter=v},
+  get counterDate(){return counterDate}, set counterDate(v){counterDate=v},
   get imported(){return imported}, set imported(v){imported=v} }; }catch(e){}
+
+ensureCurrentDay();
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState==='visible') ensureCurrentDay();
+});
+window.addEventListener('focus', ()=> ensureCurrentDay());
+setInterval(()=> ensureCurrentDay(), 60000);
 
 render();
 

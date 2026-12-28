@@ -925,7 +925,7 @@ const resetState = page => page.evaluate(() => {
     eq(man.name, 'Dreikönigsmarkt Kassa', 'manifest name');
     eq(man.short_name, 'Dreikönigsmarkt Kassa', 'manifest short_name');
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-    ok(/kassa-v10/.test(sw), 'Service Worker Cache kassa-v10');
+    ok(/kassa-v11/.test(sw), 'Service Worker Cache kassa-v11');
     ok(/skipWaiting/.test(sw) && /clients\.claim/.test(sw), 'SW aktiviert Updates sofort');
     const assets = [...sw.matchAll(/'\.\/([^']+)'/g)].map(m => m[1]);
     ok(assets.length >= 8, 'SW listet Cache-Dateien');
@@ -1046,6 +1046,316 @@ const resetState = page => page.evaluate(() => {
     ok(vis.saveVisible, 'Speichern-Knopf liegt im sichtbaren Bereich bzw. ist scrollbar');
     ok(vis.overflow === 'auto' || vis.overflow === 'scroll', 'Editor-Sheet scrollt auf kleinem Display');
     eq(errors.length, 0, 'keine Konsolenfehler im Editor auf Handy');
+    await ctx.close();
+  }
+
+  // ================= 31. Datum-Helfer & Jahreswechsel =====================
+  {
+    group('Datum-Helfer, Label und Jahreswechsel');
+    const { ctx, page } = await freshPage(browser, 'scl');
+    const r = await page.evaluate(() => {
+      const K = window.KASSA;
+      return {
+        iso: K.localIsoDate(new Date(2026, 11, 28, 23, 59, 0)),
+        label: K.germanDateLabel('2026-12-28'),
+        fromFull: K.inferIsoFromStart('28.12.2026', new Date(2026, 11, 28)),
+        fromShortToday: K.inferIsoFromStart('28.12., 14:30', new Date(2026, 11, 28, 16, 0, 0)),
+        wrap: K.inferIsoFromStart('28.12., 14:30', new Date(2027, 0, 2, 10, 0, 0)),
+        isoStart: K.inferIsoFromStart('2026-12-28T18:00:00', new Date(2026, 11, 28)),
+        empty: K.inferIsoFromStart('', new Date(2026, 11, 28)),
+        activity: K.dayHasActivity({ count:0, ware:0, pfandOut:0, pfandBack:200 }),
+        idle: K.dayHasActivity({ count:0, ware:0, pfandOut:0, pfandBack:0, startCash:5000 })
+      };
+    });
+    eq(r.iso, '2026-12-28', 'lokales ISO-Datum 28.12.2026');
+    eq(r.label, '28.12.2026', 'deutsches Datumslabel');
+    eq(r.fromFull, '2026-12-28', 'Start 28.12.2026 -> 2026-12-28');
+    eq(r.fromShortToday, '2026-12-28', 'Start ohne Jahr am selben Tag');
+    eq(r.wrap, '2026-12-28', '28.12. ohne Jahr im Januar -> Vorjahr');
+    eq(r.isoStart, '2026-12-28', 'ISO-Start wird erkannt');
+    eq(r.empty, '', 'leerer Start -> kein Datum');
+    ok(r.activity, 'Pfand zurück zählt als Tagesaktivität');
+    ok(!r.idle, 'nur Wechselgeld ist keine Verkaufsaktivität');
+    await ctx.close();
+  }
+
+  // ================= 32. Automatischer Tageswechsel =======================
+  {
+    group('Automatischer Tageswechsel über Mitternacht');
+    const { ctx, page } = await freshPage(browser, 'scl');
+    await resetState(page);
+    const r = await page.evaluate(() => {
+      const K = window.KASSA;
+      K.archive = [];
+      K.day = Object.assign(K.leer(new Date(2026, 11, 28)), {
+        date:'2026-12-28', start:'28.12.2026', ware:900, pfandOut:400, pfandBack:0,
+        count:1, items:{ bier50:2 }, startCash:8000
+      });
+      K.counter = { bier50: 2 };
+      K.counterDate = '2026-12-28';
+      K.saveDay(); K.saveFest(); K.saveCounter();
+      const rolled = K.ensureCurrentDay(new Date(2026, 11, 29, 0, 5, 0));
+      return {
+        rolled: rolled.rolled,
+        today: rolled.today,
+        dayDate: K.day.date,
+        dayCount: K.day.count,
+        dayWare: K.day.ware,
+        dayCash: K.day.startCash,
+        archiveLen: K.archive.length,
+        archDate: K.archive[0] && K.archive[0].date,
+        archStart: K.archive[0] && K.archive[0].start,
+        archWare: K.archive[0] && K.archive[0].ware,
+        archCount: K.archive[0] && K.archive[0].count,
+        archItems: K.archive[0] && K.archive[0].items,
+        counter: K.counter,
+        counterDate: K.counterDate,
+        header: document.getElementById('dcount').textContent
+      };
+    });
+    ok(r.rolled, 'ensureCurrentDay meldet Rollover');
+    eq(r.today, '2026-12-29', 'neuer Kalendertag 29.12.2026');
+    eq(r.dayDate, '2026-12-29', 'laufender Tag ist der neue Kalendertag');
+    eq(r.dayCount, 0, 'neuer Tag startet bei 0 Verkäufen');
+    eq(r.dayWare, 0, 'neuer Tag startet bei 0 Ware');
+    eq(r.dayCash, 0, 'automatischer Wechsel setzt Wechselgeld auf 0');
+    eq(r.archiveLen, 1, 'Vortag wurde archiviert');
+    eq(r.archDate, '2026-12-28', 'Archiv trägt ISO-Datum');
+    eq(r.archStart, '28.12.2026', 'Archiv trägt deutsches Datum');
+    eq(r.archWare, 900, 'archivierte Ware bleibt erhalten');
+    eq(r.archCount, 1, 'archivierte Vorgänge bleiben erhalten');
+    eq(r.archItems, { bier50: 2 }, 'archivierte Artikel bleiben erhalten');
+    eq(r.counter, {}, 'Kopf-Zähler nach Mitternacht leer');
+    eq(r.counterDate, '2026-12-29', 'Zähler-Datum folgt dem neuen Tag');
+    ok(/Zähler bei 0/.test(r.header), 'Kopfzeile zeigt Zähler bei 0');
+    await ctx.close();
+  }
+
+  // ================= 33. Mehrere Tage inkl. Jahreswechsel =================
+  {
+    group('Mehrfach-Rollover 28.12. → 29.12. → 30.12. → 01.01.');
+    const { ctx, page } = await freshPage(browser, 'scl');
+    await resetState(page);
+    const r = await page.evaluate(() => {
+      const K = window.KASSA;
+      const sell = (iso, qty) => {
+        const [y,m,d] = iso.split('-').map(Number);
+        K.ensureCurrentDay(new Date(y, m-1, d, 12, 0, 0));
+        const item = K.byId('bier50');
+        K.day.ware += item.c * qty;
+        K.day.pfandOut += 200 * qty;
+        K.day.count += 1;
+        K.day.items.bier50 = (K.day.items.bier50 || 0) + qty;
+        K.counter.bier50 = (K.counter.bier50 || 0) + qty;
+        K.counterDate = K.day.date;
+      };
+      K.archive = [];
+      K.day = K.leer(new Date(2026, 11, 28));
+      K.day.start = '28.12.2026';
+      K.counter = {}; K.counterDate = '2026-12-28';
+      sell('2026-12-28', 1);          // 6,50 €
+      sell('2026-12-29', 2);          // 13,00 €
+      sell('2026-12-30', 1);
+      const beforeNy = { archive: K.archive.length, day: K.day.date, count: K.day.count };
+      K.ensureCurrentDay(new Date(2027, 0, 1, 0, 1, 0));
+      sell('2027-01-01', 1);
+      return {
+        beforeNy,
+        archiveDates: K.archive.map(d => d.date),
+        archiveStarts: K.archive.map(d => d.start),
+        archiveCash: K.archive.map(d => K.cashOf(d)),
+        dayDate: K.day.date,
+        dayCount: K.day.count,
+        dayCash: K.cashOf(K.day),
+        counter: K.counter,
+        gesamt: K.gesamt().count
+      };
+    });
+    eq(r.beforeNy.archive, 2, 'vor Neujahr sind 28. und 29. archiviert');
+    eq(r.beforeNy.day, '2026-12-30', 'am 30.12. läuft der 30.12.');
+    eq(r.archiveDates, ['2026-12-28','2026-12-29','2026-12-30'], 'drei Tage vor dem Jahreswechsel archiviert');
+    eq(r.archiveStarts, ['28.12.2026','29.12.2026','30.12.2026'], 'deutsche Datumslabels über den Jahreswechsel');
+    eq(r.archiveCash, [650, 1300, 650], 'Tagessummen bleiben je Datum erhalten');
+    eq(r.dayDate, '2027-01-01', 'nach Mitternacht ist der 01.01.2027 aktiv');
+    eq(r.dayCount, 1, 'am Neujahrstag kann wieder verkauft werden');
+    eq(r.dayCash, 650, 'Tagessumme am 01.01.2027');
+    eq(r.counter, { bier50: 1 }, 'Zähler am 01.01. zählt nur den neuen Tag');
+    eq(r.gesamt, 4, 'Gesamtzählung über alle Tage bleibt 4');
+    await ctx.close();
+  }
+
+  // ================= 34. Migration ohne date-Feld =========================
+  {
+    group('Migration: heutige Live-Daten ohne date-Feld bleiben erhalten');
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    attachDialogs(page);
+    await page.goto(FILE);
+    await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
+    const today = await page.evaluate(() => {
+      const iso = window.KASSA.localIsoDate();
+      const label = window.KASSA.germanDateLabel(iso);
+      localStorage.setItem('kassa_club', 'scl');
+      localStorage.setItem('kassa_tag2_scl', JSON.stringify({
+        ware: 900, pfandOut: 400, pfandBack: 0, count: 1,
+        items: { bier50: 2 }, start: label, startCash: 5000
+      }));
+      localStorage.setItem('kassa_cnt_scl', JSON.stringify({ bier50: 2 }));
+      localStorage.removeItem('kassa_counter_date_scl');
+      return { iso, label };
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.KASSA && window.KASSA.CLUBCFG);
+    const r = await page.evaluate(() => ({
+      date: window.KASSA.day.date,
+      ware: window.KASSA.day.ware,
+      count: window.KASSA.day.count,
+      items: window.KASSA.day.items,
+      startCash: window.KASSA.day.startCash,
+      counter: window.KASSA.counter,
+      stored: JSON.parse(localStorage.getItem('kassa_tag2_scl')),
+      header: document.getElementById('dcount').textContent
+    }));
+    eq(errors.length, 0, 'Migration wirft keinen Fehler');
+    eq(r.date, today.iso, 'fehlendes date-Feld wird auf heute gesetzt');
+    eq(r.ware, 900, 'heutige Ware bleibt nach Migration erhalten');
+    eq(r.count, 1, 'heutige Verkäufe bleiben erhalten');
+    eq(r.items, { bier50: 2 }, 'heutige Artikel bleiben erhalten');
+    eq(r.startCash, 5000, 'Wechselgeld bleibt erhalten');
+    eq(r.counter, { bier50: 2 }, 'heutiger Kopf-Zähler bleibt erhalten');
+    eq(r.stored.date, today.iso, 'migriertes date-Feld wird gespeichert');
+    ok(/Bier/.test(r.header) && /×2/.test(r.header), 'Zähler-Chips bleiben nach Migration sichtbar');
+
+    const short = await page.evaluate((iso) => {
+      const K = window.KASSA;
+      const [y,m,d] = iso.split('-');
+      return K.inferIsoFromStart(d + '.' + m + '., 14:30', new Date(+y, +m-1, +d, 16, 0, 0));
+    }, today.iso);
+    eq(short, today.iso, 'kurzer Start ohne Jahr am heutigen Markttag bleibt heute');
+    await ctx.close();
+  }
+
+  // ================= 35. Tagessumme, QR-Payload, Canvas, AirDrop ==========
+  {
+    group('Mehrtages-Übersicht in Tagessumme, QR und AirDrop');
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
+    await resetState(page);
+    dlg.prompt = '1610';
+    const built = await page.evaluate(() => {
+      const K = window.KASSA;
+      K.archive = [
+        Object.assign(K.leer(new Date(2026, 11, 28)), { date:'2026-12-28', start:'28.12.2026', ware:900, pfandOut:400, count:1, items:{ bier50:2 } }),
+        Object.assign(K.leer(new Date(2026, 11, 29)), { date:'2026-12-29', start:'29.12.2026', ware:450, pfandOut:200, count:1, items:{ bier50:1 } })
+      ];
+      K.day = Object.assign(K.leer(), {
+        date: K.localIsoDate(), start: K.germanDateLabel(K.localIsoDate()),
+        ware:1350, pfandOut:400, count:2, items:{ bier50:3 }
+      });
+      K.saveFest(); K.saveDay();
+      const p = K.buildReportPayload();
+      const canvas = K.renderReportCanvas(p);
+      const legacy = K.renderReportCanvas({ v:2, club:'SCL', t:'30.07.2026', w:1000, po:200, pb:0, c:3, it:[{n:'Bier', q:1}], days:[{ s:'x', cash:1200, n:3 }] });
+      return {
+        days: p.days,
+        cash: p.w + p.po - p.pb,
+        text: (canvas._reportText || []).join('\n'),
+        legacyText: (legacy._reportText || []).join('\n'),
+        png: canvas.toDataURL('image/png').slice(0, 22),
+        todayLabel: K.germanDateLabel(K.localIsoDate())
+      };
+    });
+    eq(built.days.length, 3, 'Payload enthält zwei Archivtage plus heute');
+    eq(built.days[0].s, '28.12.2026', 'erster Tag 28.12.2026');
+    eq(built.days[1].s, '29.12.2026', 'zweiter Tag 29.12.2026');
+    eq(built.days[2].s, built.todayLabel, 'heutiges Datum im Payload');
+    eq(built.days[0].cash, 1300, 'Tagessumme 28.12. = 13,00 €');
+    eq(built.days[0].w, 900, 'Ware 28.12. im Payload');
+    eq(built.days[0].c, 1, 'Vorgänge 28.12. im Payload');
+    eq(built.days[2].cash, 1750, 'heutige Tagessumme 17,50 €');
+    ok(/28\.12\.2026/.test(built.text) && /29\.12\.2026/.test(built.text) && built.text.indexOf(built.todayLabel) >= 0,
+      'Canvas zeigt jedes Datum');
+    ok(/Gesamt \(alle Tage\)/.test(built.text), 'Canvas zeigt Gesamt (alle Tage)');
+    ok(/13,00 €/.test(built.text) && /6,50 €/.test(built.text) && /17,50 €/.test(built.text),
+      'Canvas zeigt die Tagessummen in Euro');
+    ok(/x/.test(built.legacyText) && /12,00 €/.test(built.legacyText) && /Gesamt \(alle Tage\)/.test(built.legacyText),
+      'ältere v2-QR-Tage ohne Datum bleiben lesbar');
+    eq(built.png, 'data:image/png;base64,', 'Bericht bleibt ein PNG');
+
+    await page.click('#btnTag');
+    const ui = await page.evaluate(() => ({
+      days: document.getElementById('dDays').innerText,
+      share: !!document.getElementById('btnShare'),
+      qr: !!document.getElementById('btnSend'),
+      shareLabel: document.getElementById('btnShare').textContent
+    }));
+    ok(/28\.12\.2026/.test(ui.days) && /29\.12\.2026/.test(ui.days), 'Tagessumme listet die Datumstage');
+    ok(/heute/.test(ui.days), 'heutiger Tag ist als heute markiert');
+    ok(/Gesamt \(alle Tage\)/.test(ui.days), 'Tagessumme zeigt Gesamt (alle Tage)');
+    ok(ui.share && ui.qr, 'AirDrop- und QR-Knopf stehen gemeinsam in der Tagessumme');
+    ok(/AirDrop/.test(ui.shareLabel), 'AirDrop-Knopf ist klar beschriftet');
+
+    const shareFallback = await page.evaluate(async () => {
+      const r = await window.KASSA.shareReport();
+      return {
+        r,
+        reportOpen: document.getElementById('report').classList.contains('open'),
+        src: (document.getElementById('reportImg').src || '').slice(0, 22)
+      };
+    });
+    ok(shareFallback.r && shareFallback.r.ok && shareFallback.r.fallback, 'ohne Share-API: PNG-Vorschau als Fallback');
+    ok(shareFallback.reportOpen, 'Fallback öffnet die Berichtsvorschau');
+    eq(shareFallback.src, 'data:image/png;base64,', 'Fallback zeigt dasselbe PNG');
+
+    const shared = await page.evaluate(async () => {
+      document.getElementById('report').classList.remove('open');
+      let captured = null;
+      navigator.canShare = () => true;
+      navigator.share = async (data) => { captured = { files: (data.files||[]).length, title: data.title, text: data.text, type: data.files && data.files[0] && data.files[0].type }; };
+      const r = await window.KASSA.shareReport();
+      return { r, captured };
+    });
+    ok(shared.r && shared.r.shared, 'Share-API wird für AirDrop/Teilen genutzt');
+    eq(shared.captured && shared.captured.files, 1, 'genau eine PNG-Datei wird geteilt');
+    eq(shared.captured && shared.captured.type, 'image/png', 'geteilte Datei ist PNG');
+    ok(shared.captured && /Statistik/.test(shared.captured.title || ''), 'Share-Titel enthält Statistik');
+    await ctx.close();
+  }
+
+  // ================= 36. Gleicher Kalendertag schließt nicht automatisch ==
+  {
+    group('Gleicher Kalendertag: kein Reset, manueller Abschluss bleibt möglich');
+    const { ctx, page, dlg } = await freshPage(browser, 'scl');
+    await resetState(page);
+    dlg.confirm = true; dlg.prompt = '1610';
+    const same = await page.evaluate(() => {
+      const K = window.KASSA;
+      K.cart = { bier50: 1 }; document.getElementById('btnNew').click();
+      const before = { count: K.day.count, date: K.day.date, counter: Object.assign({}, K.counter) };
+      const rolled = K.ensureCurrentDay(new Date());
+      return { before, rolled: rolled.rolled, after: K.day.count, counter: K.counter };
+    });
+    eq(same.rolled, false, 'gleicher Kalendertag löst keinen Rollover aus');
+    eq(same.after, 1, 'Verkauf bleibt am selben Tag erhalten');
+    ok(same.counter.bier50 === 1, 'Zähler bleibt am selben Tag erhalten');
+
+    await page.click('#btnTag');
+    const closed = await page.evaluate(() => {
+      document.getElementById('btnCloseDay').click();
+      const K = window.KASSA;
+      return {
+        arch: K.archive.length,
+        archDate: K.archive[0] && K.archive[0].date,
+        count: K.day.count,
+        counter: K.counter,
+        startCashKept: true
+      };
+    });
+    eq(closed.arch, 1, 'manueller Abschluss archiviert den Tag');
+    ok(/^\d{4}-\d{2}-\d{2}$/.test(closed.archDate || ''), 'manueller Abschluss speichert das Datum');
+    eq(closed.count, 0, 'nach manuellem Abschluss startet der Tag bei 0');
+    eq(closed.counter, {}, 'nach manuellem Abschluss ist der Zähler 0');
     await ctx.close();
   }
 
