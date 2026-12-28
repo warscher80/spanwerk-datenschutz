@@ -3,7 +3,7 @@
    - kassa.html + manifest.json: network-first (frische Version wenn online, Cache wenn offline)
    - Logo/Icons/QR: cache-first, mit Netz-Fallback
    Greift NUR auf die Kassa-Dateien zu, lässt alles andere unangetastet. */
-const CACHE = 'kassa-v10';
+const CACHE = 'kassa-v11';
 const ASSETS = ['./kassa.html', './dreikoenigsmarkt-logo.png', './manifest.json', './qrcode.js',
                 './scl-logo.png', './scl-emblem.png',
                 './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
