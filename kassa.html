@@ -24,7 +24,7 @@
   body{
     font-family:-apple-system,Segoe UI,Roboto,sans-serif;
     background:var(--bg); color:var(--ink);
-    padding:0 0 296px; line-height:1.4;
+    padding:0 0 320px; line-height:1.4;
   }
   header{
     background:var(--orange); color:#fff;
@@ -42,22 +42,22 @@
     background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.5);
     border-radius:8px; padding:1px 8px; margin-left:4px; white-space:nowrap}
   header .htext{flex:0 1 auto; text-align:center; line-height:1.1}
-  header h1{margin:0; font-size:26px; line-height:1.05; overflow-wrap:anywhere}
-  header .eventname{display:block; font-size:14px; font-weight:800; margin-top:3px; letter-spacing:.2px}
-  header .by{display:block; font-size:13px; opacity:.95; font-weight:600; margin-top:2px}
+  header h1{margin:0; font-size:30px; line-height:1.05; overflow-wrap:anywhere}
+  header .eventname{display:block; font-size:16px; font-weight:800; margin-top:3px; letter-spacing:.2px}
+  header .by{display:block; font-size:15px; opacity:.95; font-weight:600; margin-top:2px}
   header .by #egg{user-select:none; -webkit-user-select:none; cursor:default}
-  header .hint{margin:6px 0 0; text-align:center; font-size:12px; opacity:.92; color:#fff}
-  header .testinfo{margin:5px 0 0; text-align:center; font-size:11px; color:#fff; opacity:.75}
+  header .hint{margin:6px 0 0; text-align:center; font-size:14px; opacity:.92; color:#fff}
+  header .testinfo{margin:5px 0 0; text-align:center; font-size:13px; color:#fff; opacity:.75}
   /* Live-Getränkezähler (heute verkauft) */
   .dcount{max-width:1000px; margin:7px auto 0; display:flex; flex-wrap:wrap;
     gap:6px; justify-content:center; align-items:center}
   .dcount .chip{background:rgba(255,255,255,.20); border:1px solid rgba(255,255,255,.45);
-    border-radius:20px; padding:3px 10px; font-size:13px; font-weight:600; white-space:nowrap}
+    border-radius:20px; padding:3px 10px; font-size:15px; font-weight:600; white-space:nowrap}
   .dcount .chip b{font-weight:800; margin-left:2px}
   .dcount .chip.sum{background:rgba(0,0,0,.16); border-color:rgba(0,0,0,.18)}
-  .dcount .none{font-size:12px; opacity:.85}
+  .dcount .none{font-size:14px; opacity:.85}
   .wrap{max-width:680px; margin:0 auto; padding:14px}
-  h2.sec{font-size:14px; text-transform:uppercase; letter-spacing:.5px;
+  h2.sec{font-size:16px; text-transform:uppercase; letter-spacing:.5px;
     color:var(--muted); margin:18px 0 8px}
   .grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
   @media(min-width:560px){.grid{grid-template-columns:1fr 1fr 1fr}}
@@ -65,14 +65,14 @@
   @media(min-width:820px){
     .wrap{max-width:980px}
     .grid{grid-template-columns:repeat(4,1fr); gap:12px}
-    button.item{min-height:88px}
-    button.item .name{font-size:15px}
-    button.item .price{font-size:16px}
+    button.item{min-height:98px}
+    button.item .name{font-size:17px}
+    button.item .price{font-size:18px}
     .foot .inner{max-width:980px}
-    .total .t2{font-size:34px}
-    header h1{font-size:34px}
-    header .eventname{font-size:16px}
-    header .by{font-size:15px}
+    .total .t2{font-size:39px}
+    header h1{font-size:39px}
+    header .eventname{font-size:18px}
+    header .by{font-size:17px}
     header .logo{width:150px; height:150px}
   }
   /* schmale Handys: Logo links (größer), Titel mittig, Tagessumme-Knopf darunter */
@@ -80,29 +80,31 @@
     header{position:relative}
     header .hwrap{flex-direction:column; align-items:center; gap:4px}
     header .side.left{position:absolute; left:12px; top:8px}
-    header .htext{order:1; padding-left:100px; padding-right:8px; width:100%}
+    header .htext{order:1; padding-left:88px; padding-right:4px; width:100%}
     header .side.right{order:2; margin-top:4px}
-    header h1{font-size:17px}
-    header .eventname{font-size:13px}
-    header .by{font-size:12px}
+    header h1{font-size:19px}
+    header .clubname{padding:1px 6px}
+    header .eventname{font-size:15px}
+    header .by{font-size:14px}
     header .logo{width:84px; height:84px}
   }
   /* Tablets (genug Höhe): großes Logo links, vertikal über die volle Kopfhöhe zentriert */
   @media(min-width:560px) and (min-height:620px){
     header{position:relative; display:flex; flex-direction:column; justify-content:center;
-      min-height:196px; padding:10px 216px}
+      min-height:196px; padding:10px 176px 10px 210px}
     header .hwrap{display:block; width:100%}
     header .htext{display:block; text-align:center}
-    header h1{font-size:33px}
-    header .eventname{font-size:16px}
-    header .by{font-size:15px}
+    header h1{font-size:36px}
+    header .eventname{font-size:18px}
+    header .by{font-size:17px}
     header .side.left{position:absolute; left:28px; top:50%; transform:translateY(-50%); flex:none; display:block}
     header .side.right{position:absolute; right:16px; top:50%; transform:translateY(-50%); flex:none}
     header .logo{width:176px; height:176px}
+    header .hint, header .testinfo, header .dcount{max-width:68%; margin-left:auto; margin-right:auto}
   }
   /* Querformat mit wenig Höhe (z. B. Handy quer): unten kompakt nebeneinander */
   @media(orientation:landscape) and (max-height:600px){
-    body{padding-bottom:118px}
+    body{padding-bottom:132px}
     header{padding:5px 16px}
     header .hint{display:none}
     .foot{padding:6px 14px env(safe-area-inset-bottom)}
@@ -110,7 +112,7 @@
       column-gap:18px; row-gap:5px; align-items:center; max-width:980px}
     .lines{grid-column:1; grid-row:1; gap:14px}
     .total{grid-column:1; grid-row:2; margin:0; gap:10px}
-    .total .t2{font-size:24px}
+    .total .t2{font-size:27px}
     .change{grid-column:2; grid-row:1; margin:0}
     .quickcash{display:none}
     .actions{grid-column:2; grid-row:2}
@@ -119,17 +121,18 @@
   button.item{
     border:1px solid var(--line); background:var(--card); color:var(--ink);
     border-radius:14px; padding:12px 10px; text-align:left;
-    cursor:pointer; min-height:74px; position:relative;
+    cursor:pointer; min-height:84px; position:relative;
     display:flex; flex-direction:column; justify-content:space-between;
     transition:transform .05s, box-shadow .1s;
   }
   button.item:active{transform:scale(.96); box-shadow:0 0 0 3px rgba(232,146,12,.25)}
-  button.item .name{font-size:14px; font-weight:600; line-height:1.25}
-  button.item .price{font-size:15px; font-weight:700; color:var(--orange-d); margin-top:6px}
-  button.item .pfand{font-size:11px; color:var(--muted); font-weight:500}
+  button.item .name{font-size:16px; font-weight:600; line-height:1.25;
+    overflow-wrap:anywhere; word-break:break-word}
+  button.item .price{font-size:17px; font-weight:700; color:var(--orange-d); margin-top:6px}
+  button.item .pfand{font-size:13px; color:var(--muted); font-weight:500}
   button.item .cnt{
-    position:absolute; top:-8px; right:-8px; min-width:24px; height:24px;
-    background:var(--green); color:#fff; border-radius:12px; font-size:13px;
+    position:absolute; top:-8px; right:-8px; min-width:26px; height:26px;
+    background:var(--green); color:#fff; border-radius:13px; font-size:15px;
     font-weight:700; display:none; align-items:center; justify-content:center;
     padding:0 6px; box-shadow:0 1px 4px rgba(0,0,0,.2);
   }
@@ -139,17 +142,17 @@
   /* Bestellung Liste */
   .order{margin-top:6px}
   .row{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line)}
-  .row .lbl{flex:1; font-size:14px}
+  .row .lbl{flex:1; font-size:16px; min-width:0; overflow-wrap:anywhere}
   .row .lbl small{color:var(--muted)}
   .qtybtns{display:flex; align-items:center; gap:8px}
   .qtybtns button{
-    width:34px; height:34px; border-radius:9px; border:1px solid var(--line);
-    background:var(--card); font-size:20px; font-weight:700; cursor:pointer; color:var(--ink);
+    width:36px; height:36px; border-radius:9px; border:1px solid var(--line);
+    background:var(--card); font-size:22px; font-weight:700; cursor:pointer; color:var(--ink);
   }
   .qtybtns button:active{background:var(--bg)}
-  .qtybtns .q{min-width:22px; text-align:center; font-weight:700}
-  .row .sum{width:64px; text-align:right; font-weight:600; font-size:14px}
-  .empty{color:var(--muted); text-align:center; padding:24px 0; font-size:14px}
+  .qtybtns .q{min-width:24px; text-align:center; font-weight:700; font-size:18px}
+  .row .sum{width:74px; text-align:right; font-weight:600; font-size:16px}
+  .empty{color:var(--muted); text-align:center; padding:24px 0; font-size:16px}
 
   /* Footer / Summe */
   .foot{
@@ -158,24 +161,24 @@
     padding:10px 14px env(safe-area-inset-bottom); z-index:6;
   }
   .foot .inner{max-width:680px; margin:0 auto}
-  .lines{font-size:13px; color:var(--muted); display:flex; justify-content:space-between}
+  .lines{font-size:15px; color:var(--muted); display:flex; justify-content:space-between}
   .total{display:flex; justify-content:space-between; align-items:baseline; margin:2px 0 8px}
-  .total .t1{font-size:16px; font-weight:600}
-  .total .t2{font-size:30px; font-weight:800; color:var(--orange-d)}
+  .total .t1{font-size:18px; font-weight:600}
+  .total .t2{font-size:34px; font-weight:800; color:var(--orange-d)}
   .change{display:flex; gap:8px; align-items:center; margin-bottom:8px}
-  .change label{font-size:13px; color:var(--muted)}
+  .change label{font-size:15px; color:var(--muted)}
   .change input{
-    flex:1; font-size:18px; padding:8px 10px; border:1px solid var(--line);
+    flex:1; font-size:20px; padding:8px 10px; border:1px solid var(--line);
     border-radius:10px; text-align:right; min-width:0;
     background:var(--card); color:var(--ink);
   }
-  .change .ret{font-size:15px; font-weight:700; white-space:nowrap}
+  .change .ret{font-size:17px; font-weight:700; white-space:nowrap}
   .change .ret b{color:var(--green-d)}
   /* Gegeben-Schnelltasten */
   .quickcash{display:flex; gap:5px; margin-bottom:8px}
   .quickcash button{flex:1; min-width:0; height:56px; padding:0; border:1px solid var(--line);
     background:var(--card); border-radius:11px; font-weight:800; cursor:pointer; color:var(--ink)}
-  .quickcash .qc-clear{flex:0 0 46px; color:var(--red); font-size:22px}
+  .quickcash .qc-clear{flex:0 0 46px; color:var(--red); font-size:25px}
   .quickcash .qc-clear:active{background:var(--bg)}
   /* Geldschein-Knöpfe als kleine Banknoten */
   .quickcash .note{padding:2px; border:none; background:transparent}
@@ -184,18 +187,19 @@
   .actions{display:flex; gap:8px}
   .actions button{
     flex:1; border:none; border-radius:12px; padding:13px 8px;
-    font-size:15px; font-weight:700; cursor:pointer; color:#fff;
+    font-size:17px; font-weight:700; cursor:pointer; color:#fff;
+    line-height:1.2; min-height:48px;
   }
   .btn-pfand{background:#5b6573}
   .btn-pfand:active{background:#454e5a}
   .btn-new{background:var(--green)}
   .btn-new:active{background:var(--green-d)}
-  .hint{font-size:12px; color:var(--muted); margin-top:10px; text-align:center}
+  .hint{font-size:14px; color:var(--muted); margin-top:10px; text-align:center}
 
   /* Tagessumme-Button im Header */
   header .tagbtn{background:rgba(255,255,255,.22); color:#fff;
     border:1px solid rgba(255,255,255,.55); border-radius:9px; padding:6px 11px;
-    font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap}
+    font-size:15px; font-weight:700; cursor:pointer; white-space:nowrap}
   header .tagbtn:active{background:rgba(255,255,255,.38)}
 
   /* Auswertungs-Fenster */
@@ -209,34 +213,34 @@
     max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px);
     overflow-y:auto; -webkit-overflow-scrolling:touch}
   body:has(.modal.open), body:has(.report.open){overflow:hidden}
-  .sheet h2{margin:0 0 2px; font-size:20px}
-  .sheet .sub{color:var(--muted); font-size:13px; margin-bottom:14px}
+  .sheet h2{margin:0 0 2px; font-size:23px}
+  .sheet .sub{color:var(--muted); font-size:15px; margin-bottom:14px}
   .cash{background:#f1fbf4; border:1px solid var(--green); border-radius:12px;
     padding:12px 14px; text-align:center; margin-bottom:14px}
-  .cash .c1{font-size:13px; color:var(--muted)}
-  .cash .c2{font-size:30px; font-weight:800; color:var(--green-d)}
-  .cash .c3{font-size:12px; color:var(--muted); margin-top:4px}
+  .cash .c1{font-size:15px; color:var(--muted)}
+  .cash .c2{font-size:34px; font-weight:800; color:var(--green-d)}
+  .cash .c3{font-size:13px; color:var(--muted); margin-top:4px}
   .wg{display:flex; align-items:center; gap:8px; margin-bottom:12px}
-  .wg label{font-size:14px; color:var(--ink); flex:1; font-weight:600}
-  .wg input{width:120px; font-size:16px; padding:8px 10px; border:1px solid var(--line);
+  .wg label{font-size:16px; color:var(--ink); flex:1; font-weight:600}
+  .wg input{width:120px; font-size:18px; padding:8px 10px; border:1px solid var(--line);
     border-radius:10px; text-align:right}
   .kv{display:flex; justify-content:space-between; padding:7px 0;
-    border-bottom:1px solid var(--line); font-size:14px}
+    border-bottom:1px solid var(--line); font-size:16px}
   .kv span:last-child{font-weight:700}
   .itemstat{margin-top:14px}
-  .itemstat h3{font-size:13px; margin:0 0 4px; color:var(--muted);
+  .itemstat h3{font-size:15px; margin:0 0 4px; color:var(--muted);
     text-transform:uppercase; letter-spacing:.5px}
-  .itemstat .ir{display:flex; justify-content:space-between; font-size:14px; padding:3px 0}
+  .itemstat .ir{display:flex; justify-content:space-between; font-size:16px; padding:3px 0}
   .mbtns{display:flex; gap:8px; margin-top:18px}
   .mbtns button{flex:1; border:none; border-radius:11px; padding:12px;
-    font-size:14px; font-weight:700; cursor:pointer}
+    font-size:16px; font-weight:700; cursor:pointer}
   .btn-close{background:#e7eaee; color:var(--ink)}
   .btn-day{background:var(--green); color:#fff}
   .btn-reset{background:#fff; color:var(--red); border:1px solid var(--red)}
   .daysum .ir.today{font-weight:700}
-  .daysum .ir small{display:block; color:var(--muted); font-weight:500; font-size:12px; margin-top:1px}
+  .daysum .ir small{display:block; color:var(--muted); font-weight:500; font-size:14px; margin-top:1px}
   .daysum .ir.gesamt{border-top:2px solid var(--line); margin-top:4px;
-    padding-top:6px; font-weight:800; font-size:15px}
+    padding-top:6px; font-weight:800; font-size:17px}
   .mbtns.sharebtns{flex-wrap:wrap}
   .mbtns.sharebtns button{flex:1 1 180px}
   .btn-share{background:#0f7d8c; color:#fff}
@@ -244,7 +248,7 @@
   /* Abend-Modus (dunkel) */
   header .iconbtn{background:rgba(255,255,255,.22); color:#fff; line-height:1;
     border:1px solid rgba(255,255,255,.55); border-radius:9px; padding:6px 9px;
-    font-size:15px; cursor:pointer}
+    font-size:17px; cursor:pointer}
   header .iconbtn:active{background:rgba(255,255,255,.38)}
   header .side.right{gap:6px}
   .dcount .chip.food{border-style:dashed}
@@ -262,10 +266,10 @@
     align-items:center; justify-content:center}
   .party.show{display:flex}
   .party .msg{background:rgba(0,0,0,.82); color:#fff; padding:18px 26px; border-radius:18px;
-    font-size:22px; font-weight:800; text-align:center; max-width:80vw;
+    font-size:25px; font-weight:800; text-align:center; max-width:80vw;
     box-shadow:0 10px 40px rgba(0,0,0,.45); animation:pop .35s ease}
   @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
-  .confetti{position:fixed; top:-24px; font-size:22px; z-index:39; pointer-events:none;
+  .confetti{position:fixed; top:-24px; font-size:25px; z-index:39; pointer-events:none;
     will-change:transform; animation:fall linear forwards}
   @keyframes fall{0%{transform:translateY(-30px) rotate(0)}100%{transform:translateY(106vh) rotate(540deg)}}
 
@@ -276,7 +280,7 @@
   .btn-merge{background:#6a3fb0; color:#fff}
   .btn-cntreset{background:#5b6573; color:#fff}
   #bothBox{margin-top:14px; border-top:2px solid var(--line); padding-top:10px}
-  #bothBox h3{font-size:13px; margin:0 0 6px; color:var(--muted);
+  #bothBox h3{font-size:15px; margin:0 0 6px; color:var(--muted);
     text-transform:uppercase; letter-spacing:.5px}
   #bothBox .kv span:last-child{color:var(--green-d)}
 
@@ -284,17 +288,17 @@
   .btn-edit{background:#0f7d8c; color:#fff}
   #admin .sub{margin-bottom:12px}
   .edrow{display:flex; gap:6px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line)}
-  .edrow .ed-name{flex:1 1 auto; min-width:0; font-size:14px; padding:8px; border:1px solid var(--line);
+  .edrow .ed-name{flex:1 1 auto; min-width:0; font-size:16px; padding:8px; border:1px solid var(--line);
     border-radius:8px; background:var(--card); color:var(--ink)}
-  .edrow .ed-price{width:74px; flex:0 0 auto; font-size:14px; padding:8px 6px; border:1px solid var(--line);
+  .edrow .ed-price{width:80px; flex:0 0 auto; font-size:16px; padding:8px 6px; border:1px solid var(--line);
     border-radius:8px; text-align:right; background:var(--card); color:var(--ink)}
-  .edrow .ed-pf{display:flex; align-items:center; gap:3px; font-size:12px; color:var(--muted);
+  .edrow .ed-pf{display:flex; align-items:center; gap:3px; font-size:14px; color:var(--muted);
     white-space:nowrap; flex:0 0 auto}
   .edrow .ed-pf input{width:18px; height:18px}
   .edrow .ed-del{width:36px; height:36px; flex:0 0 auto; border:1px solid var(--line); border-radius:8px;
-    background:var(--card); color:var(--red); font-size:16px; cursor:pointer}
+    background:var(--card); color:var(--red); font-size:18px; cursor:pointer}
   .ed-add{margin-top:10px; width:100%; border:1px dashed var(--muted); background:var(--card);
-    color:var(--ink); border-radius:10px; padding:10px; font-size:14px; font-weight:700; cursor:pointer}
+    color:var(--ink); border-radius:10px; padding:10px; font-size:16px; font-weight:700; cursor:pointer}
   .ed-add:active{background:var(--bg)}
   #admin .sheet{max-width:560px}
   #admin .ed-actions{position:sticky; bottom:0; background:var(--card); padding:10px 0 2px;
@@ -307,16 +311,16 @@
   body.dark .ed-logo img{box-shadow:0 0 0 2px rgba(255,255,255,.88), 0 1px 4px rgba(0,0,0,.35)}
   .ed-logo .ed-logo-btns{display:flex; flex-direction:column; gap:6px; flex:1; min-width:160px}
   .ed-logo button,.ed-scan{border:none; border-radius:10px; padding:10px 12px;
-    font-size:14px; font-weight:700; cursor:pointer}
+    font-size:16px; font-weight:700; cursor:pointer}
   .ed-logo .ed-logo-pick{background:#0f7d8c; color:#fff}
   .ed-logo .ed-logo-reset{background:#e7eaee; color:var(--ink)}
   body.dark .ed-logo .ed-logo-reset{background:#2c343d; color:var(--ink)}
   .ed-scan{width:100%; margin:4px 0 8px; background:#b45309; color:#fff}
   .ed-scan:active{filter:brightness(.95)}
-  .scanstat{font-size:13px; color:var(--muted); min-height:1.2em; margin:0 0 8px}
+  .scanstat{font-size:15px; color:var(--muted); min-height:1.2em; margin:0 0 8px}
   .scanchoice{display:none; gap:8px; margin:0 0 12px}
   .scanchoice.show{display:flex}
-  .scanchoice button{flex:1; border:none; border-radius:10px; padding:11px; font-size:14px;
+  .scanchoice button{flex:1; border:none; border-radius:10px; padding:11px; font-size:16px;
     font-weight:700; cursor:pointer}
   #scanReplace{background:var(--green); color:#fff}
   #scanAppend{background:#0f7d8c; color:#fff}
@@ -328,12 +332,19 @@
   .rsheet{max-width:560px; width:100%; margin:auto}
   .rscroll{text-align:center}
   .report img{width:100%; height:auto; border-radius:10px; box-shadow:0 6px 24px rgba(0,0,0,.4)}
-  .rhint{color:#dfe3e8; font-size:13px; text-align:center; margin:10px 0 4px}
+  .rhint{color:#dfe3e8; font-size:15px; text-align:center; margin:10px 0 4px}
   .rbtns{display:flex; gap:8px; margin-top:8px; position:sticky; bottom:0; padding-bottom:6px}
-  .rbtns button{flex:1; border:none; border-radius:11px; padding:14px; font-size:15px;
+  .rbtns button{flex:1; border:none; border-radius:11px; padding:14px; font-size:17px;
     font-weight:700; cursor:pointer}
   #reportSave{background:var(--green); color:#fff}
   #reportClose{background:#e7eaee; color:#23262b}
+  @media(max-width:400px){
+    .actions button{font-size:16px; padding:12px 3px}
+    .mbtns button{padding:12px 6px}
+  }
+  @media(max-width:380px){
+    .mbtns button{font-size:15px; padding:12px 4px}
+  }
 
 </style>
 </head>

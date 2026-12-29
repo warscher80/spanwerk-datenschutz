@@ -925,7 +925,7 @@ const resetState = page => page.evaluate(() => {
     eq(man.name, 'Dreikönigsmarkt Kassa', 'manifest name');
     eq(man.short_name, 'Dreikönigsmarkt Kassa', 'manifest short_name');
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-    ok(/kassa-v11/.test(sw), 'Service Worker Cache kassa-v11');
+    ok(/kassa-v12/.test(sw), 'Service Worker Cache kassa-v12');
     ok(/skipWaiting/.test(sw) && /clients\.claim/.test(sw), 'SW aktiviert Updates sofort');
     const assets = [...sw.matchAll(/'\.\/([^']+)'/g)].map(m => m[1]);
     ok(assets.length >= 8, 'SW listet Cache-Dateien');
