@@ -1933,19 +1933,53 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
 
 // ---- Bildschirm wach halten (Tablet geht nicht in Standby) -----------------
 let wakeLock = null;
+let wakeLockPending = false;
+function wakeLockHeld(){
+  try{ return !!(wakeLock && wakeLock.released !== true); }catch(e){ return false; }
+}
 async function ensureWake(){
   try{
-    if(!('wakeLock' in navigator)) return;
-    if(wakeLock) return;                                  // schon aktiv
-    wakeLock = await navigator.wakeLock.request('screen');
-    wakeLock.addEventListener('release', ()=>{ wakeLock = null; });
-  }catch(e){ wakeLock = null; }                           // z. B. ohne HTTPS/Geste – App läuft normal weiter
+    if(typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return;
+    if(!navigator || !navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') return;
+    if(wakeLockHeld() || wakeLockPending) return;          // schon aktiv oder Anfrage läuft
+    wakeLockPending = true;
+    try{
+      const sentinel = await navigator.wakeLock.request('screen');
+      wakeLock = sentinel;
+      try{
+        sentinel.addEventListener('release', ()=>{
+          try{
+            if(wakeLock === sentinel) wakeLock = null;
+            // iOS/Browser geben den Lock oft frei – bei sichtbarer Seite sofort neu holen
+            if(!document.visibilityState || document.visibilityState === 'visible'){
+              setTimeout(()=>{ try{ ensureWake(); }catch(e){} }, 0);
+            }
+          }catch(e){}
+        });
+      }catch(e){}
+    }catch(e){ wakeLock = null; }                         // z. B. ohne HTTPS/Geste/Energiesparmodus – App läuft normal weiter
+    finally{ wakeLockPending = false; }
+  }catch(e){ wakeLock = null; }
 }
-document.addEventListener('visibilitychange', ()=>{       // beim Zurückkehren neu anfordern
-  if(document.visibilityState==='visible') ensureWake();
-});
-window.addEventListener('pointerdown', ensureWake);       // spätestens bei erster Berührung aktivieren
-ensureWake();
+function reacquireWake(){
+  try{ if(!document.visibilityState || document.visibilityState === 'visible') ensureWake(); }catch(e){}
+}
+try{
+  document.addEventListener('visibilitychange', ()=>{     // beim Zurückkehren neu anfordern
+    try{ if(document.visibilityState === 'visible') ensureWake(); }catch(e){}
+  });
+}catch(e){}
+try{ window.addEventListener('focus', reacquireWake); }catch(e){}
+try{ window.addEventListener('pageshow', reacquireWake); }catch(e){}
+try{
+  // iOS Safari braucht oft eine Nutzergeste – einmal bei der ersten Berührung nachziehen
+  const onceGesture = { once:true, capture:true };
+  const onFirstGesture = ()=>{ try{ ensureWake(); }catch(e){} };
+  document.addEventListener('pointerdown', onFirstGesture, onceGesture);
+  document.addEventListener('click', onFirstGesture, onceGesture);
+  document.addEventListener('touchend', onFirstGesture, onceGesture);
+}catch(e){}
+try{ ensureWake(); }catch(e){}                            // schon beim Start versuchen
 
 // ---- Haupt-Tablet: QR eines anderen Tablets einlesen (nur Summe) ----------
 function handleMergeUrl(){
@@ -1983,6 +2017,7 @@ try{ window.KASSA = { CLUB, CLUBCFG, byId, eur, centsFromInput, b64urlEncode, b6
   pinOk, pruneCart, DEFAULT_PIN,
   localIsoDate, germanDateLabel, inferIsoFromStart, dayHasActivity, dayDateLabel, migrateDayRecord,
   ensureCurrentDay, snapshotDay, buildReportPayload, renderReportCanvas, reportPngFile, shareReport, showReport,
+  ensureWake, wakeLockHeld,
   get MENU(){return MENU}, get MENU_IDS(){return MENU_IDS},
   get cart(){return cart}, set cart(v){cart=v},
   get pfandBack(){return pfandBack}, set pfandBack(v){pfandBack=v},
