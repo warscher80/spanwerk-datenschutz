@@ -925,7 +925,7 @@ const resetState = page => page.evaluate(() => {
     eq(man.name, 'Dreikönigsmarkt Kassa', 'manifest name');
     eq(man.short_name, 'Dreikönigsmarkt Kassa', 'manifest short_name');
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-    ok(/kassa-v12/.test(sw), 'Service Worker Cache kassa-v12');
+    ok(/kassa-v13/.test(sw), 'Service Worker Cache kassa-v13');
     ok(/skipWaiting/.test(sw) && /clients\.claim/.test(sw), 'SW aktiviert Updates sofort');
     const assets = [...sw.matchAll(/'\.\/([^']+)'/g)].map(m => m[1]);
     ok(assets.length >= 8, 'SW listet Cache-Dateien');
@@ -1356,6 +1356,135 @@ const resetState = page => page.evaluate(() => {
     ok(/^\d{4}-\d{2}-\d{2}$/.test(closed.archDate || ''), 'manueller Abschluss speichert das Datum');
     eq(closed.count, 0, 'nach manuellem Abschluss startet der Tag bei 0');
     eq(closed.counter, {}, 'nach manuellem Abschluss ist der Zähler 0');
+    await ctx.close();
+  }
+
+  // ================= 37. Screen Wake Lock =================================
+  {
+    group('Screen Wake Lock – anfordern, neu holen, stiller Fallback');
+    const { ctx, page, errors } = await freshPage(browser, 'scl');
+    ok(await page.evaluate(() => typeof window.KASSA.ensureWake === 'function' && typeof window.KASSA.wakeLockHeld === 'function'),
+      'ensureWake ist für Tests erreichbar');
+
+    const available = await page.evaluate(async () => {
+      const install = () => {
+        window.__wakeCalls = [];
+        window.__wakeSentinel = null;
+        Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: {
+          request: async (type) => {
+            window.__wakeCalls.push(type);
+            window.__wakeSentinel = {
+              released: false,
+              _listeners: {},
+              addEventListener(ev, fn){ this._listeners[ev] = fn; },
+              release(){
+                this.released = true;
+                try{ this._listeners.release && this._listeners.release(); }catch(e){}
+              }
+            };
+            return window.__wakeSentinel;
+          }
+        }});
+      };
+      if (window.__wakeSentinel) try{ window.__wakeSentinel.release(); }catch(e){}
+      install();
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      await window.KASSA.ensureWake();
+      return { calls: window.__wakeCalls.slice(), held: window.KASSA.wakeLockHeld(), type: window.__wakeCalls[0] };
+    });
+    eq(available.type, 'screen', 'Wake Lock wird als screen angefordert');
+    ok(available.calls.length >= 1, 'Wake Lock wird angefordert, wenn die API da ist');
+    ok(available.held, 'aktiver Wake Lock gilt als gehalten');
+
+    const vis = await page.evaluate(async () => {
+      const dropHeld = async () => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+        if (window.__wakeSentinel) try{ window.__wakeSentinel.release(); }catch(e){}
+        await new Promise(r => setTimeout(r, 20));
+      };
+      await dropHeld();
+      window.__wakeCalls = [];
+      window.__wakeSentinel = null;
+      Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: {
+        request: async (type) => {
+          window.__wakeCalls.push(type);
+          window.__wakeSentinel = {
+            released: false,
+            _listeners: {},
+            addEventListener(ev, fn){ this._listeners[ev] = fn; },
+            release(){
+              this.released = true;
+              try{ this._listeners.release && this._listeners.release(); }catch(e){}
+            }
+          };
+          return window.__wakeSentinel;
+        }
+      }});
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      await window.KASSA.ensureWake();
+      const start = window.__wakeCalls.length;
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      if (window.__wakeSentinel) window.__wakeSentinel.release();
+      document.dispatchEvent(new Event('visibilitychange'));
+      await new Promise(r => setTimeout(r, 20));
+      const afterHide = window.__wakeCalls.length;
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      await new Promise(r => setTimeout(r, 30));
+      return { start, afterHide, afterShow: window.__wakeCalls.length, held: window.KASSA.wakeLockHeld() };
+    });
+    eq(vis.afterHide, vis.start, 'im Hintergrund wird der Wake Lock nicht neu angefordert');
+    ok(vis.afterShow > vis.afterHide, 'beim Sichtbarwerden wird der Wake Lock erneut angefordert');
+    ok(vis.held, 'nach dem Sichtbarwerden ist der Wake Lock wieder aktiv');
+
+    const hiddenNoReq = await page.evaluate(async () => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      if (window.__wakeSentinel) try{ window.__wakeSentinel.release(); }catch(e){}
+      await new Promise(r => setTimeout(r, 20));
+      window.__wakeCalls = [];
+      Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: {
+        request: async (type) => {
+          window.__wakeCalls.push(type);
+          return { released:false, addEventListener(){} };
+        }
+      }});
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      await new Promise(r => setTimeout(r, 20));
+      window.__wakeCalls = [];
+      await window.KASSA.ensureWake();
+      return window.__wakeCalls.length;
+    });
+    eq(hiddenNoReq, 0, 'im Hintergrund wird kein Wake Lock angefordert');
+
+    const unsupported = await page.evaluate(async () => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      if (window.__wakeSentinel) try{ window.__wakeSentinel.release(); }catch(e){}
+      await new Promise(r => setTimeout(r, 20));
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: undefined });
+      let threw = false;
+      try { await window.KASSA.ensureWake(); } catch(e){ threw = true; }
+      return { threw, held: window.KASSA.wakeLockHeld() };
+    });
+    eq(unsupported.threw, false, 'fehlende Wake-Lock-API wirft nicht');
+    eq(unsupported.held, false, 'ohne API bleibt kein Lock aktiv');
+
+    const rejected = await page.evaluate(async () => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      if (window.__wakeSentinel) try{ window.__wakeSentinel.release(); }catch(e){}
+      await new Promise(r => setTimeout(r, 20));
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: {
+        request: async () => { throw new DOMException('Wake Lock was denied', 'NotAllowedError'); }
+      }});
+      let threw = false;
+      try { await window.KASSA.ensureWake(); } catch(e){ threw = true; }
+      const items = document.querySelectorAll('button.item').length;
+      return { threw, items, kassa: !!window.KASSA.CLUBCFG };
+    });
+    eq(rejected.threw, false, 'abgelehnter Wake Lock wirft nicht');
+    ok(rejected.items >= 14 && rejected.kassa, 'Kasse läuft nach abgelehntem Wake Lock normal weiter');
+    eq(errors.length, 0, 'Wake-Lock-Pfad erzeugt keine Seitenfehler');
     await ctx.close();
   }
 
